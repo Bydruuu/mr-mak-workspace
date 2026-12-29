@@ -38,7 +38,7 @@ export function codexBinary(env = process.env) {
   if (!isWindows) {
     const executable = commandPath('codex', env);
     if (executable) return { file: executable, args: [] };
-    throw new Error('Codex CLI is not installed. Install it and sign in once to use Mr. Mak.');
+    throw new Error('A Codex CLI nincs telepítve. Telepítsd, és jelentkezz be egyszer a Mr. Mak használatához.');
   }
   const npmRoot = path.join(env.APPDATA || '', 'npm', 'node_modules', '@openai');
   const triple = process.arch === 'arm64' ? 'aarch64-pc-windows-msvc' : 'x86_64-pc-windows-msvc';
@@ -53,14 +53,14 @@ export function codexBinary(env = process.env) {
   if (existsSync(js)) return { file: process.execPath, args: [js] };
   const executable = commandPath('codex', env);
   if (executable && !/\.(cmd|bat|ps1)$/i.test(executable)) return { file: executable, args: [] };
-  throw new Error('Codex CLI is not installed. Install it and sign in once to use Mr. Mak.');
+  throw new Error('A Codex CLI nincs telepítve. Telepítsd, és jelentkezz be egyszer a Mr. Mak használatához.');
 }
 
 // Conversation IDs become CLI arguments. One shaped like an option would be
 // parsed as an option, for example a CLI's own permission-bypass flag.
 export function nativeConversationId(value) {
   if (value == null || value === '') return undefined;
-  if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)) throw new Error('This conversation ID is not valid. Copy it again from the CLI.');
+  if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)) throw new Error('Ez a beszélgetésazonosító érvénytelen. Másold ki újra a CLI-ből.');
   return value;
 }
 
@@ -69,7 +69,7 @@ export function nativeConversationId(value) {
 // cut the argument at an escaped quote.
 export function initialPromptArgument(value) {
   if (value == null || value === '') return undefined;
-  if (typeof value !== 'string' || value.length > 4000 || /[\x00-\x1f\x7f"]/.test(value) || /^\s*-/.test(value) || !value.trim()) throw new Error('The first message for a new chat is not valid.');
+  if (typeof value !== 'string' || value.length > 4000 || /[\x00-\x1f\x7f"]/.test(value) || /^\s*-/.test(value) || !value.trim()) throw new Error('Az új beszélgetés első üzenete érvénytelen.');
   return value;
 }
 
@@ -89,14 +89,14 @@ export function codexSupportsNoDaemon(env = process.env) {
 }
 
 export function terminalCommand(agent, { bypass = false, resumeId, nativeId, effort, model, settings, opencodeMajor = 1, antigravityLog, initialPrompt, readDir, noDaemon = false } = {}) {
-  if (!AGENTS.some(item => item.id === agent)) throw new Error('Unknown agent');
+  if (!AGENTS.some(item => item.id === agent)) throw new Error('Ismeretlen agent');
   resumeId = nativeConversationId(resumeId); nativeId = nativeConversationId(nativeId);
   initialPrompt = initialPromptArgument(initialPrompt);
-  if (initialPrompt && (resumeId || !['codex', 'claude'].includes(agent))) throw new Error('Only a new Codex or Claude chat can start with a message.');
-  if (readDir != null && (typeof readDir !== 'string' || !path.isAbsolute(readDir) || /[\x00-\x1f]/.test(readDir))) throw new Error('Choose an absolute folder.');
+  if (initialPrompt && (resumeId || !['codex', 'claude'].includes(agent))) throw new Error('Csak új Codex vagy Claude beszélgetés indulhat üzenettel.');
+  if (readDir != null && (typeof readDir !== 'string' || !path.isAbsolute(readDir) || /[\x00-\x1f]/.test(readDir))) throw new Error('Válassz abszolút útvonalú mappát.');
   const command = agent === 'shell' ? shellCommand() : { file: commandPath(AGENTS.find(item => item.id === agent).command), args: [] };
-  if (!command || !command.file) throw new Error(`${agent} is not installed on this computer`);
-  if (agent === 'shell' && (path.isAbsolute(command.file) ? !existsSync(command.file) : !commandPath(command.file))) throw new Error('The local shell is not available on this computer');
+  if (!command || !command.file) throw new Error(`${agent} nincs telepítve ezen a számítógépen`);
+  if (agent === 'shell' && (path.isAbsolute(command.file) ? !existsSync(command.file) : !commandPath(command.file))) throw new Error('A helyi shell nem érhető el ezen a számítógépen');
   const args = [];
   if (agent === 'codex') {
     if (resumeId) args.push('resume', resumeId);
@@ -117,11 +117,11 @@ export function terminalCommand(agent, { bypass = false, resumeId, nativeId, eff
     if (bypass) args.push('--dangerously-skip-permissions');
     if (effort) args.push('--effort', effort);
     // The model chosen in the chat footer, and the status line that reports the live model and effort.
-    if (model) { if (!/^[a-z0-9][a-z0-9.\-[\]]{0,80}$/i.test(model)) throw new Error('Choose one of the listed models.'); args.push('--model', model); }
+    if (model) { if (!/^[a-z0-9][a-z0-9.\-[\]]{0,80}$/i.test(model)) throw new Error('Válassz egyet a listázott modellek közül.'); args.push('--model', model); }
     if (settings) args.push('--settings', settings);
     if (readDir) args.push('--add-dir', readDir);
   } else if (agent === 'antigravity') {
-    if (resumeId && !validAntigravityId(resumeId)) throw new Error('Use the Antigravity conversation UUID from its /resume picker.');
+    if (resumeId && !validAntigravityId(resumeId)) throw new Error('Használd az Antigravity beszélgetés UUID-ját a /resume választójából.');
     if (resumeId) args.push('--conversation', resumeId);
     if (bypass) args.push('--dangerously-skip-permissions');
     if (effort) args.push('--effort', effort);

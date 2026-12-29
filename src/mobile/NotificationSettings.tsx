@@ -19,7 +19,7 @@ export default function NotificationSettings({ disabled }: { disabled: boolean }
       // This browser may have dropped its subscription while the computer still had it.
       const local = await (await navigator.serviceWorker.ready).pushManager.getSubscription()
       if (active) setInfo({ publicKey: value.publicKey, enabled: value.enabled && !!local })
-    })().catch(() => { if (active) setError('Could not read the notification setting.') })
+    })().catch(() => { if (active) setError('Nem sikerült beolvasni az értesítési beállítást.') })
     return () => { active = false }
   }, [])
   async function toggle() {
@@ -33,7 +33,7 @@ export default function NotificationSettings({ disabled }: { disabled: boolean }
         const value = await mobileApi<PushStatus>('/push', { subscription: null })
         setInfo({ publicKey: value.publicKey, enabled: value.enabled })
       } else {
-        if (await Notification.requestPermission() !== 'granted') { setError('Allow notifications for Mr. Mak in this browser’s settings, then try again.'); return }
+        if (await Notification.requestPermission() !== 'granted') { setError('Engedélyezd az értesítéseket a Mr. Mak számára a böngésző beállításaiban, majd próbáld újra.'); return }
         const subscription = current || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(info.publicKey) })
         const value = await mobileApi<PushStatus>('/push', { subscription: subscription.toJSON() })
         setInfo({ publicKey: value.publicKey, enabled: value.enabled })
@@ -41,9 +41,9 @@ export default function NotificationSettings({ disabled }: { disabled: boolean }
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)) }
     finally { setBusy(false) }
   }
-  return <fieldset className="mobile-reading-settings"><legend>Notifications</legend>
-    {!supported() ? <p>On iPhone, add Mr. Mak to your Home Screen and open it from there to turn on notifications.</p>
-      : <><p>{info?.enabled ? 'This phone is notified when a chat is waiting for you, unless that chat is open on a phone screen or muted with its bell.' : 'Get a notification when a chat is waiting for you.'}</p><button onClick={() => void toggle()} disabled={disabled || busy || !info}>{info?.enabled ? 'Turn off notifications' : 'Turn on notifications'}</button></>}
+  return <fieldset className="mobile-reading-settings"><legend>Értesítések</legend>
+    {!supported() ? <p>iPhone-on add hozzá a Mr. Makot a kezdőképernyőhöz, és onnan nyisd meg az értesítések bekapcsolásához.</p>
+      : <><p>{info?.enabled ? 'Ez a telefon értesítést kap, ha egy beszélgetés rád vár, kivéve ha az a beszélgetés nyitva van egy telefonképernyőn, vagy némítva van a harangjával.' : 'Kapj értesítést, ha egy beszélgetés rád vár.'}</p><button onClick={() => void toggle()} disabled={disabled || busy || !info}>{info?.enabled ? 'Értesítések kikapcsolása' : 'Értesítések bekapcsolása'}</button></>}
     {error && <p role="alert">{error}</p>}
   </fieldset>
 }
@@ -57,5 +57,5 @@ export function MuteChat({ id, onError }: { id: string; onError: (message: strin
     catch (failure) { onError(failure instanceof Error ? failure.message : String(failure)) }
     finally { setBusy(false) }
   }
-  return <button type="button" className={`mobile-icon mobile-chat-mute ${muted ? 'muted' : ''}`} aria-label="Mute notifications" aria-pressed={muted} title={muted ? 'Notifications for this chat are muted' : 'Mute notifications for this chat'} disabled={!state.connected || busy} onClick={() => void toggle()}><Icon name={muted ? 'bell-off' : 'bell'} size={17} /></button>
+  return <button type="button" className={`mobile-icon mobile-chat-mute ${muted ? 'muted' : ''}`} aria-label="Értesítések némítása" aria-pressed={muted} title={muted ? 'Ennek a beszélgetésnek az értesítései némítva vannak' : 'Beszélgetés értesítéseinek némítása'} disabled={!state.connected || busy} onClick={() => void toggle()}><Icon name={muted ? 'bell-off' : 'bell'} size={17} /></button>
 }

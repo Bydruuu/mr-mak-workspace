@@ -66,13 +66,13 @@ export default function Sidebar({
         <MakLogo size={54} animated={activeId !== 'my-dream-game'} />
         <div className="brand-text">
           <MakText height={26} animated={activeId !== 'my-dream-game'} />
-          <span className="brand-sub">workspace</span>
+          <span className="brand-sub">munkaterület</span>
         </div>
         <button
           className="sidebar-collapse"
           onClick={onCollapse}
-          title="Hide menu ( [ )"
-          aria-label="Hide menu"
+          title="Menü elrejtése ( [ )"
+          aria-label="Menü elrejtése"
         >
           ‹
         </button>
@@ -92,11 +92,11 @@ export default function Sidebar({
               ev.currentTarget.blur()
             }
           }}
-          placeholder="Search…  ( / )"
-          aria-label="Search entities"
+          placeholder="Keresés…  ( / )"
+          aria-label="Elemek keresése"
         />
         {query && (
-          <button className="search-clear" onClick={() => onQuery('')} aria-label="Clear search">
+          <button className="search-clear" onClick={() => onQuery('')} aria-label="Keresés törlése">
             ×
           </button>
         )}
@@ -106,7 +106,7 @@ export default function Sidebar({
         {pinned.length > 0 && (
           <div>
             <div className="sidebar-section">
-              <span className="sidebar-label">{'\u{1F4CC}'} pinned</span>
+              <span className="sidebar-label">{'\u{1F4CC}'} rögzített</span>
             </div>
             {pinned.map(e => (
               <Item key={e.id} entity={e} active={e.id === activeId} />
@@ -126,13 +126,13 @@ export default function Sidebar({
           </div>
         ))}
 
-        {empty && <div className="sidebar-empty">Nothing matches, sir.</div>}
+        {empty && <div className="sidebar-empty">Nincs találat, uram.</div>}
 
         {archivedCount > 0 && !query && (
           <button className="sidebar-archive-toggle" onClick={onToggleArchived}>
             {showArchived
-              ? `▼ Hide archive (${archivedCount})`
-              : `▶ Show archive (${archivedCount})`}
+              ? `▼ Archívum elrejtése (${archivedCount})`
+              : `▶ Archívum mutatása (${archivedCount})`}
           </button>
         )}
       </nav>
@@ -140,12 +140,12 @@ export default function Sidebar({
       <footer className="sidebar-foot">
         <span className={`sync-dot${offline ? ' offline' : ''}`} />
         <span>
-          {total} entities ·{' '}
+          {total} elem ·{' '}
           {offline
-            ? 'offline'
+            ? 'nincs kapcsolat'
             : lastSync
-              ? `synced ${lastSync.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-              : 'syncing…'}
+              ? `szinkronizálva ${lastSync.toLocaleTimeString(['hu-HU'], { hour: '2-digit', minute: '2-digit' })}`
+              : 'szinkronizálás…'}
         </span>
       </footer>
     </aside>

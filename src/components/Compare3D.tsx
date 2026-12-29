@@ -18,25 +18,25 @@ interface ModeDef {
 }
 
 const GEOMETRY_MODES: ModeDef[] = [
-  { id: 'wire', label: 'Wireframe', hint: 'The mesh — quads where the export keeps them' },
-  { id: 'solid', label: 'Clay', hint: 'Untextured clay — shape and silhouette only' },
-  { id: 'normals', label: 'Normals', hint: 'Geometry normals — smoothing and flipped faces' },
+  { id: 'wire', label: 'Drótváz', hint: 'A háló — négyszögek, ahol az export megtartja őket' },
+  { id: 'solid', label: 'Agyag', hint: 'Textúra nélküli agyag — csak forma és sziluett' },
+  { id: 'normals', label: 'Normálok', hint: 'Geometriai normálok — simítás és fordított lapok' },
 ]
 
 // A channel the generator never baked shows as its flat fallback (blue for a
 // missing normal map, grey for roughness). That is a finding worth filming, so
 // these stay switchable even when the map is absent.
 const TEXTURE_MODES: ModeDef[] = [
-  { id: 'pbr', label: 'Textured', hint: 'Authored materials with environment lighting' },
-  { id: 'albedo', label: 'Base color', hint: 'Base colour map, unlit' },
-  { id: 'normalMap', label: 'Normal map', hint: 'The normal map itself — flat blue means none was baked' },
-  { id: 'rough', label: 'Roughness', hint: 'Roughness map, or the flat material value' },
-  { id: 'metal', label: 'Metalness', hint: 'Metalness map, or the flat material value' },
+  { id: 'pbr', label: 'Textúrázott', hint: 'Kész anyagok környezeti megvilágítással' },
+  { id: 'albedo', label: 'Alapszín', hint: 'Alapszíntérkép, megvilágítás nélkül' },
+  { id: 'normalMap', label: 'Normáltérkép', hint: 'Maga a normáltérkép — az egyszínű kék azt jelenti, hogy nem készült' },
+  { id: 'rough', label: 'Érdesség', hint: 'Érdességtérkép vagy az anyag egyszínű értéke' },
+  { id: 'metal', label: 'Fémesség', hint: 'Fémességtérkép vagy az anyag egyszínű értéke' },
 ]
 
 const ALL_MODES = [...GEOMETRY_MODES, ...TEXTURE_MODES]
 
-const fmt = (n: number) => n.toLocaleString('en-US')
+const fmt = (n: number) => n.toLocaleString('hu-HU')
 
 /** 8192 → "8K", 2048 → "2K", 1536 → "1536px". */
 function texLabel(px: number): string | null {
@@ -129,7 +129,7 @@ function Pane({
               className={`c3d-pane-name c3d-pane-name-btn${redacted ? ' redacted' : ''}`}
               style={accent && !redacted ? { color: accent } : undefined}
               onClick={onToggleReveal}
-              title={redacted ? 'Click to reveal the name' : 'Click to hide the name again'}
+              title={redacted ? 'Kattints a név felfedéséhez' : 'Kattints a név újbóli elrejtéséhez'}
             >
               {redacted ? alias : label}
             </button>
@@ -137,8 +137,8 @@ function Pane({
               type="button"
               className="c3d-eye"
               onClick={onToggleReveal}
-              aria-label={redacted ? 'Reveal the model name' : 'Hide the model name'}
-              title={redacted ? 'Reveal the model name' : 'Hide the model name'}
+              aria-label={redacted ? 'Modellnév felfedése' : 'Modellnév elrejtése'}
+              title={redacted ? 'Modellnév felfedése' : 'Modellnév elrejtése'}
             >
               <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden>
                 <path
@@ -162,9 +162,9 @@ function Pane({
         {sublabel && <span className="c3d-pane-sub">{sublabel}</span>}
         {stats && (
           <span className="c3d-pane-stats">
-            {fmt(stats.triangles)} tris · {fmt(stats.vertices)} verts · {stats.meshes}{' '}
-            {stats.meshes === 1 ? 'mesh' : 'meshes'}
-            {texLabel(stats.textureSize) ? ` · ${texLabel(stats.textureSize)}` : ' · untextured'}
+            {fmt(stats.triangles)} háromszög · {fmt(stats.vertices)} csúcs · {stats.meshes}{' '}
+            {stats.meshes === 1 ? 'háló' : 'háló'}
+            {texLabel(stats.textureSize) ? ` · ${texLabel(stats.textureSize)}` : ' · textúra nélkül'}
           </span>
         )}
       </div>
@@ -175,12 +175,12 @@ function Pane({
         {status === 'loading' && (
           <div className="c3d-overlay">
             <div className="c3d-spinner" />
-            <span>loading</span>
+            <span>betöltés</span>
           </div>
         )}
         {status === 'error' && (
           <div className="c3d-overlay c3d-overlay-error">
-            <strong>Failed to load</strong>
+            <strong>Betöltés sikertelen</strong>
             <span>{errMsg}</span>
           </div>
         )}
@@ -301,7 +301,7 @@ export default function Compare3D({ manifestUrl, baseUrl }: { manifestUrl: strin
   if (loadError) {
     return (
       <div className="c3d-boot c3d-boot-error">
-        <strong>Could not read the comparison manifest</strong>
+        <strong>Az összehasonlítás jegyzéke nem olvasható</strong>
         <code>{manifestUrl}</code>
         <span>{loadError}</span>
       </div>
@@ -329,8 +329,8 @@ export default function Compare3D({ manifestUrl, baseUrl }: { manifestUrl: strin
           <button
             className="c3d-step"
             onClick={() => setTestIndex(i => (i - 1 + manifest.tests.length) % manifest.tests.length)}
-            title="Previous test (←)"
-            aria-label="Previous test"
+            title="Előző teszt (←)"
+            aria-label="Előző teszt"
           >
             ‹
           </button>
@@ -339,7 +339,7 @@ export default function Compare3D({ manifestUrl, baseUrl }: { manifestUrl: strin
             value={testIndex}
             onChange={e => setTestIndex(Number(e.target.value))}
             title={test.note ?? test.name}
-            aria-label="Test"
+            aria-label="Teszt"
           >
             {manifest.tests.map((t, i) => (
               <option key={t.id} value={i}>
@@ -350,8 +350,8 @@ export default function Compare3D({ manifestUrl, baseUrl }: { manifestUrl: strin
           <button
             className="c3d-step"
             onClick={() => setTestIndex(i => (i + 1) % manifest.tests.length)}
-            title="Next test (→)"
-            aria-label="Next test"
+            title="Következő teszt (→)"
+            aria-label="Következő teszt"
           >
             ›
           </button>
@@ -360,7 +360,7 @@ export default function Compare3D({ manifestUrl, baseUrl }: { manifestUrl: strin
           </span>
         </div>
 
-        <div className="c3d-modes" role="group" aria-label="Shading mode">
+        <div className="c3d-modes" role="group" aria-label="Árnyalási mód">
           {modes.map((m, i) => (
             <button
               key={m.id}
@@ -377,27 +377,27 @@ export default function Compare3D({ manifestUrl, baseUrl }: { manifestUrl: strin
           <button
             className={`c3d-toggle${sync ? ' on' : ''}`}
             onClick={() => setSync(v => !v)}
-            title="Lock both cameras together (S)"
+            title="Mindkét kamera összekapcsolása (S)"
           >
-            Sync
+            Szinkron
           </button>
           <button
             className={`c3d-toggle${spin ? ' on' : ''}`}
             onClick={() => setSpin(v => !v)}
-            title="Auto-rotate both models (Space)"
+            title="Mindkét modell automatikus forgatása (Space)"
           >
-            Spin
+            Forgatás
           </button>
-          <button className="c3d-toggle" onClick={resetCameras} title="Re-frame both models (R)">
-            Reset
+          <button className="c3d-toggle" onClick={resetCameras} title="Mindkét modell újbóli képbe illesztése (R)">
+            Alapnézet
           </button>
           {test?.input && (
             <button
               className={`c3d-toggle${showInput ? ' on' : ''}`}
               onClick={() => setShowInput(v => !v)}
-              title="Show the reference image this test was generated from (I)"
+              title="A teszt alapjául szolgáló referencia-kép mutatása (I)"
             >
-              Input
+              Referencia
             </button>
           )}
 
@@ -426,8 +426,8 @@ export default function Compare3D({ manifestUrl, baseUrl }: { manifestUrl: strin
 
         {test.input && showInput && (
           <div className="c3d-input" onClick={() => setShowInput(false)} role="presentation">
-            <img src={`${baseUrl}/${test.input}`} alt={`Reference image for ${test.name}`} />
-            <span className="c3d-input-cap">reference — click or I to close</span>
+            <img src={`${baseUrl}/${test.input}`} alt={`Referencia-kép: ${test.name}`} />
+            <span className="c3d-input-cap">referencia — kattints vagy nyomj I-t a bezáráshoz</span>
           </div>
         )}
 

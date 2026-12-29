@@ -14,13 +14,13 @@ export default class ReportBoundary extends Component<{
   render() {
     if (!this.state.error) return this.props.children
     return <div className="report-error" role="alert">
-      <strong>This report could not be opened.</strong>
-      <p>Reload to try again, or return to your Workspace. Your project files have not changed.</p>
+      <strong>Ez a riport nem nyitható meg.</strong>
+      <p>Töltsd újra az oldalt, vagy térj vissza a Munkaterületedre. A projektfájljaid nem változtak.</p>
       <div className="report-error-actions">
-        <button onClick={() => window.location.reload()}>Reload page</button>
-        <button onClick={this.props.onHome}>Back to Workspace</button>
+        <button onClick={() => window.location.reload()}>Oldal újratöltése</button>
+        <button onClick={this.props.onHome}>Vissza a Munkaterületre</button>
       </div>
-      <details><summary>Error details</summary><pre>{this.state.error.message || String(this.state.error)}</pre></details>
+      <details><summary>Hiba részletei</summary><pre>{this.state.error.message || String(this.state.error)}</pre></details>
     </div>
   }
 }

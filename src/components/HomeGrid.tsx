@@ -14,10 +14,10 @@ interface HomeGridProps {
 
 function greeting(): string {
   const h = new Date().getHours()
-  if (h < 5) return 'Burning the midnight oil, sir?'
-  if (h < 12) return 'Good morning, sir.'
-  if (h < 18) return 'Good day, sir.'
-  return 'Good evening, sir.'
+  if (h < 5) return 'Éjszakázunk, uram?'
+  if (h < 12) return 'Jó reggelt, uram.'
+  if (h < 18) return 'Jó napot, uram.'
+  return 'Jó estét, uram.'
 }
 
 export default function HomeGrid({
@@ -39,24 +39,24 @@ export default function HomeGrid({
         <div>
           <h1 className="home-title">{greeting()}</h1>
           <p className="home-sub">
-            <b>{activeCount}</b> active · <b>{entities.length}</b> entities ·{' '}
-            <b>{categoryCount}</b> categories
-            {offline && <span className="home-offline"> · workspace.json unreachable</span>}
+            <b>{activeCount}</b> aktív · <b>{entities.length}</b> elem ·{' '}
+            <b>{categoryCount}</b> kategória
+            {offline && <span className="home-offline"> · a workspace.json nem elérhető</span>}
           </p>
         </div>
       </header>
 
       {searching && (
         <p className="home-filter">
-          {shown === 0 ? 'No matches for' : `${shown} match${shown === 1 ? '' : 'es'} for`}{' '}
-          “{query.trim()}” — archive included
+          {shown === 0 ? 'Nincs találat erre:' : `${shown} találat erre:`}{' '}
+          “{query.trim()}” — archívummal együtt
         </p>
       )}
 
       {pinned.length > 0 && (
         <section className="home-section">
           <div className="section-head">
-            <span className="section-title">{'\u{1F4CC}'} pinned</span>
+            <span className="section-title">{'\u{1F4CC}'} rögzített</span>
             <span className="section-count">{pinned.length}</span>
           </div>
           <div className="card-grid">
@@ -86,8 +86,8 @@ export default function HomeGrid({
       {shown === 0 && !searching && (
         <div className="home-empty">
           {offline
-            ? 'Could not load workspace.json — is the public/workspace link in place? Run npm run dev again, sir.'
-            : 'Nothing here yet. New work will appear as cards, sir.'}
+            ? 'A workspace.json nem tölthető be — a helyén van a public/workspace link? Futtasd újra az npm run dev parancsot, uram.'
+            : 'Még nincs itt semmi. Az új munka kártyaként jelenik meg, uram.'}
         </div>
       )}
     </div>

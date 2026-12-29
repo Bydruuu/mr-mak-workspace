@@ -30,9 +30,9 @@ export class Handoffs {
   update(id, value) { const job = { ...this.jobs.get(id), ...value, at: new Date().toISOString() }; this.jobs.set(id, job); this.changed(id, job); return job; }
   start(id) {
     const session = this.sessions.get(id);
-    if (!['claude', 'codex'].includes(session.agent)) throw new Error('A handoff is available for Claude Code and Codex chats.');
-    if (!session.process) throw new Error('Reconnect this chat before asking for a handoff.');
-    if (session.activity === 'working') throw new Error('Wait for the agent to finish its current turn.');
+    if (!['claude', 'codex'].includes(session.agent)) throw new Error('Az átadás Claude Code és Codex beszélgetésekhez érhető el.');
+    if (!session.process) throw new Error('Csatlakoztasd újra ezt a beszélgetést, mielőtt átadást kérnél.');
+    if (session.activity === 'working') throw new Error('Várd meg, amíg az agent befejezi az aktuális fordulóját.');
     if (['summarizing', 'opening'].includes(this.jobs.get(id)?.status)) return this.jobs.get(id);
     const baseline = session.completionVersion;
     this.sessions.input(id, HANDOFF_REQUEST, { coordinator: true, submit: true });
@@ -44,7 +44,7 @@ export class Handoffs {
     await this.completed(id, baseline);
     const session = this.sessions.get(id);
     const text = handoffText((await this.transcripts.read(session)).messages);
-    if (!text) throw new Error('The agent did not reply with a handoff. Its answer is in the chat; try again or continue there.');
+    if (!text) throw new Error('Az agent nem átadással válaszolt. A válasza a beszélgetésben van; próbáld újra, vagy folytasd ott.');
     const now = new Date(), folder = path.join(this.repo, 'inbox', 'handoffs');
     await mkdir(folder, { recursive: true });
     const file = path.join(folder, fileName(session.name, now));
@@ -65,9 +65,9 @@ export class Handoffs {
       const check = session => {
         if (session.id !== id) return;
         if (session.completionVersion > baseline) done();
-        else if (!['running', 'starting'].includes(session.status)) done(new Error('The chat stopped before its handoff was written.'));
+        else if (!['running', 'starting'].includes(session.status)) done(new Error('A beszélgetés leállt, mielőtt az átadása elkészült volna.'));
       };
-      const timer = setTimeout(() => done(new Error('No handoff after 15 minutes. Check the chat; it may be waiting for you.')), WAIT);
+      const timer = setTimeout(() => done(new Error('15 perc után sincs átadás. Ellenőrizd a beszélgetést; lehet, hogy rád vár.')), WAIT);
       timer.unref?.();
       this.sessions.on('session', check);
     });

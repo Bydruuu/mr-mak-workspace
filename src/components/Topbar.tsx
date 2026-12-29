@@ -15,9 +15,9 @@ interface TopbarProps {
 export default function Topbar({ entity, stepIndex, onStep, onHome, reportUrl }: TopbarProps) {
   return (
     <div className="topbar">
-      <nav className="breadcrumb" aria-label="Breadcrumb">
+      <nav className="breadcrumb" aria-label="Útvonal">
         <button className="crumb-link" onClick={onHome}>
-          Workspace
+          Munkaterület
         </button>
         {entity && (
           <>
@@ -54,7 +54,7 @@ export default function Topbar({ entity, stepIndex, onStep, onHome, reportUrl }:
               href={reportUrl}
               target="_blank"
               rel="noreferrer"
-              title="Open report in a new tab"
+              title="Riport megnyitása új lapon"
             >
               ↗
             </a>

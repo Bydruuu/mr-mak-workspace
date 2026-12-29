@@ -25,7 +25,7 @@ type RecallShortcut = win_key::WinKeyShortcut;
 #[cfg(target_os = "macos")]
 type RecallShortcut = mac_key::RecallShortcut;
 #[cfg(windows)]
-const RECALL_LABEL: &str = "Win key";
+const RECALL_LABEL: &str = "Win gomb";
 #[cfg(target_os = "macos")]
 const RECALL_LABEL: &str = mac_key::LABEL;
 
@@ -99,7 +99,7 @@ fn publish_shortcut(app: &tauri::AppHandle, request_id: Option<&str>, error: Opt
 #[cfg(any(windows, target_os = "macos"))]
 fn set_shortcut(app: &tauri::AppHandle, enabled: bool, request_id: Option<&str>) {
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-        let shortcut = app.try_state::<RecallShortcut>().ok_or("Shortcut unavailable")?;
+        let shortcut = app.try_state::<RecallShortcut>().ok_or("A gyorsbillentyű nem érhető el")?;
         let folder = app.path().app_config_dir()?;
         fs::create_dir_all(&folder)?;
         fs::write(folder.join("windows-key.json"), if enabled { "true" } else { "false" })?;
@@ -137,7 +137,7 @@ fn start_file_drag(app: &tauri::AppHandle, paths: Vec<PathBuf>) {
 #[derive(Debug)]
 struct Cancelled;
 impl std::fmt::Display for Cancelled {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str("No Workspace repository selected") }
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str("Nincs kiválasztva Munkaterület repository") }
 }
 impl std::error::Error for Cancelled {}
 
@@ -156,10 +156,10 @@ fn repo_path(app: &tauri::AppHandle) -> Result<PathBuf, Box<dyn std::error::Erro
                 return Ok(root.to_owned());
             }
         }
-        selected = rfd::FileDialog::new().set_title("Choose your Mr. Mak Workspace repository").pick_folder();
+        selected = rfd::FileDialog::new().set_title("Válaszd ki a Mr. Mak Munkaterület repositoryt").pick_folder();
         if selected.is_none() { return Err(Cancelled.into()); }
         if !selected.as_ref().unwrap().join("workspace/workspace.json").is_file() {
-            rfd::MessageDialog::new().set_title("Choose the Workspace folder").set_description("Select the repository folder containing workspace/workspace.json.").show();
+            rfd::MessageDialog::new().set_title("Válaszd ki a Munkaterület mappát").set_description("Válaszd ki azt a repository mappát, amely tartalmazza a workspace/workspace.json fájlt.").show();
         }
     }
 }
@@ -221,14 +221,14 @@ fn make_windows(app: &tauri::AppHandle, workspace: &str, chats: &str) -> Result<
         .initialization_script(&auth_script)
         .on_new_window(|url, _| external_links::open_popup(url))
         .disable_drag_drop_handler().visible(false)
-        .title(format!("{} — Workspace", app.config().product_name.as_deref().unwrap_or("Mr. Mak"))).inner_size((width - chat_width - 8.0).max(500.0), (height - 6.0).max(450.0))
+        .title(format!("{} — Munkaterület", app.config().product_name.as_deref().unwrap_or("Mr. Mak"))).inner_size((width - chat_width - 8.0).max(500.0), (height - 6.0).max(450.0))
         .position(x + chat_width + 6.0, y + 2.0).min_inner_size(500.0, 400.0)
         .build()?;
     let chats_window = window_defaults(WebviewWindowBuilder::new(app, "chats", WebviewUrl::External(chats.parse()?)))
         .initialization_script(&auth_script)
         .on_new_window(|url, _| external_links::open_popup(url))
         .visible(false)
-        .title(format!("{} — Chats", app.config().product_name.as_deref().unwrap_or("Mr. Mak"))).inner_size(chat_width, (height - 6.0).max(450.0))
+        .title(format!("{} — Beszélgetések", app.config().product_name.as_deref().unwrap_or("Mr. Mak"))).inner_size(chat_width, (height - 6.0).max(450.0))
         .position(x + 2.0, y + 2.0).min_inner_size(330.0, 420.0)
         .build()?;
     // Native drops expose every original file/folder path. Keep Workspace's
@@ -347,10 +347,10 @@ fn recall_all_windows(app: &tauri::AppHandle) {
 fn install_chats_menu(app: &tauri::AppHandle) -> tauri::Result<()> {
     use tauri::menu::Submenu;
     let menu = Menu::default(app)?;
-    let items = (1..=9).map(|n| MenuItem::with_id(app, format!("chat-{n}"), format!("Chat {n}"), true, Some(format!("CmdOrCtrl+{n}"))))
+    let items = (1..=9).map(|n| MenuItem::with_id(app, format!("chat-{n}"), format!("Beszélgetés {n}"), true, Some(format!("CmdOrCtrl+{n}"))))
         .collect::<tauri::Result<Vec<_>>>()?;
     let refs: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = items.iter().map(|item| item as &dyn tauri::menu::IsMenuItem<tauri::Wry>).collect();
-    menu.append(&Submenu::with_items(app, "Chats", true, &refs)?)?;
+    menu.append(&Submenu::with_items(app, "Beszélgetések", true, &refs)?)?;
     app.set_menu(menu)?;
     app.on_menu_event(|app, event| {
         let Some(index) = event.id.as_ref().strip_prefix("chat-").and_then(|n| n.parse::<u8>().ok()) else { return };
@@ -369,7 +369,7 @@ fn guarded_setup(app: &mut tauri::App, setup: impl FnOnce(&mut tauri::App) -> Re
     if !cfg!(target_os = "macos") { return Err(error); }
     let cancelled = error.downcast_ref::<Cancelled>().is_some();
     if !cancelled {
-        rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Mr. Mak could not start").set_description(error.to_string()).show();
+        rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("A Mr. Mak nem tudott elindulni").set_description(error.to_string()).show();
     }
     app.handle().exit(if cancelled { 0 } else { 1 });
     Ok(())
@@ -412,7 +412,7 @@ fn main() {
             // or a host crash cannot leave managed CLI/MCP processes behind.
             #[cfg(windows)]
             app.manage(ServiceJob(Mutex::new(Some(process_job(&child)?))));
-            let stdout = child.stdout.take().ok_or("Service output unavailable")?;
+            let stdout = child.stdout.take().ok_or("A szolgáltatás kimenete nem érhető el")?;
             *app.state::<Service>().0.lock().unwrap() = Some(child);
             let app_handle = app.handle().clone();
             std::thread::spawn(move || {
@@ -433,7 +433,7 @@ fn main() {
                             let chats = event["chats"].as_str().unwrap_or("").to_owned();
                             let _ = app_handle.run_on_main_thread(move || {
                                 if let Err(error) = make_windows(&handle, &workspace, &chats) {
-                                    rfd::MessageDialog::new().set_title("Mr. Mak could not open").set_description(error.to_string()).show(); handle.exit(1);
+                                    rfd::MessageDialog::new().set_title("A Mr. Mak nem tudott megnyílni").set_description(error.to_string()).show(); handle.exit(1);
                                 }
                             });
                         },
@@ -474,7 +474,7 @@ fn main() {
                             if let (Some(window), Some(request_id)) = (app_handle.get_webview_window("chats"), event["requestId"].as_str()) {
                                 let request_id = request_id.to_owned();
                                 std::thread::spawn(move || {
-                                    let paths = rfd::FileDialog::new().set_parent(&window).set_title("Attach file paths").pick_files().unwrap_or_default();
+                                    let paths = rfd::FileDialog::new().set_parent(&window).set_title("Fájlútvonalak csatolása").pick_files().unwrap_or_default();
                                     let detail = serde_json::json!({ "requestId": request_id, "paths": paths });
                                     let _ = window.eval(format!("window.dispatchEvent(new CustomEvent('mrmak-picked-files',{{detail:{detail}}}))"));
                                 });
@@ -485,16 +485,16 @@ fn main() {
                     }
                 }
                 if app_handle.get_webview_window("workspace").is_none() {
-                    rfd::MessageDialog::new().set_title("Mr. Mak service did not start").set_description(format!("The local service stopped before opening the windows. See {} for details.", service_log.display())).show();
+                    rfd::MessageDialog::new().set_title("A Mr. Mak szolgáltatás nem indult el").set_description(format!("A helyi szolgáltatás leállt az ablakok megnyitása előtt. Részletek: {}", service_log.display())).show();
                     app_handle.exit(1);
                 }
             });
             #[cfg(target_os = "macos")]
             install_chats_menu(app.handle())?;
-            let workspace_item = MenuItem::with_id(app, "workspace", "Show Workspace", true, None::<&str>)?;
-            let chats_item = MenuItem::with_id(app, "chats", "Show Chats", true, None::<&str>)?;
-            let both_item = MenuItem::with_id(app, "both", "Show both windows", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Quit Mr. Mak and stop terminals", true, None::<&str>)?;
+            let workspace_item = MenuItem::with_id(app, "workspace", "Munkaterület megjelenítése", true, None::<&str>)?;
+            let chats_item = MenuItem::with_id(app, "chats", "Beszélgetések megjelenítése", true, None::<&str>)?;
+            let both_item = MenuItem::with_id(app, "both", "Mindkét ablak megjelenítése", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Kilépés a Mr. Makból és terminálok leállítása", true, None::<&str>)?;
             let separator = PredefinedMenuItem::separator(app)?;
             let menu = Menu::with_items(app, &[&workspace_item, &chats_item, &both_item, &separator, &quit_item])?;
             #[cfg(any(windows, target_os = "macos"))]
@@ -504,16 +504,16 @@ fn main() {
                 let shortcut = RecallShortcut::start(app.handle(), enabled);
                 let available = shortcut.is_ok();
                 if let Ok(shortcut) = shortcut { app.manage(shortcut); }
-                let item = CheckMenuItem::with_id(app, "win-key", format!("{RECALL_LABEL} shows Mr. Mak"), available, enabled && available, None::<&str>)?;
+                let item = CheckMenuItem::with_id(app, "win-key", format!("{RECALL_LABEL} mutatja a Mr. Makot"), available, enabled && available, None::<&str>)?;
                 menu.insert(&item, 3)?;
                 app.manage(item);
-                publish_shortcut(app.handle(), None, if available { None } else { Some(format!("The system could not register {RECALL_LABEL}.")) });
+                publish_shortcut(app.handle(), None, if available { None } else { Some(format!("A rendszer nem tudta regisztrálni: {RECALL_LABEL}.")) });
             }
             #[cfg(target_os = "macos")]
             let tray = TrayIconBuilder::new().icon(menu_bar_icon()?).icon_as_template(true);
             #[cfg(not(target_os = "macos"))]
             let tray = TrayIconBuilder::new().icon(app.default_window_icon().unwrap().clone());
-            tray.tooltip("Mr. Mak — your agents, close at hand")
+            tray.tooltip("Mr. Mak — az agentjeid, kéznél")
                 .menu(&menu).show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "workspace" => reveal(app, "workspace"), "chats" => reveal(app, "chats"),
@@ -548,7 +548,7 @@ fn main() {
                 if let Some(job) = app.try_state::<ServiceJob>() { job.0.lock().unwrap().take(); }
             }
         }),
-        Err(error) => { rfd::MessageDialog::new().set_title("Mr. Mak could not start").set_description(error.to_string()).show(); }
+        Err(error) => { rfd::MessageDialog::new().set_title("A Mr. Mak nem tudott elindulni").set_description(error.to_string()).show(); }
     }
 }
 

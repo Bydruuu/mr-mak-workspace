@@ -8,7 +8,7 @@ export default function CardContent({ document, baseUrl }: { document: CardDocum
   const base = new URL(baseUrl, window.location.href).href
   return <article className={`card-content card-template-${document.template}`}>
     <header className="card-document-heading">
-      <div className="card-kicker"><span>{document.template === 'gallery' ? 'Gallery' : 'Research'}</span><span>{document.items.length} {document.items.length === 1 ? 'entry' : 'entries'}</span></div>
+      <div className="card-kicker"><span>{document.template === 'gallery' ? 'Galéria' : 'Kutatás'}</span><span>{document.items.length} {document.items.length === 1 ? 'bejegyzés' : 'bejegyzés'}</span></div>
       <h1>{document.title}</h1>
       {document.summary && <div className="card-prose card-introduction"><MarkdownView text={document.summary} baseUrl={base} /></div>}
     </header>
@@ -19,11 +19,11 @@ export default function CardContent({ document, baseUrl }: { document: CardDocum
           <div className="card-entry-meta"><span className="card-entry-number">{String(index + 1).padStart(2, '0')}</span>{item.status && <span className={`card-entry-status status-${item.status}`}>{statusLabels[item.status]}</span>}</div>
           <h2>{item.title}</h2>
           {item.body && <div className="card-prose"><MarkdownView text={item.body} baseUrl={base} /></div>}
-          {cardSourceUrl(item.url) && <a className="card-source" href={cardSourceUrl(item.url)} target="_blank" rel="noopener noreferrer">{item.linkLabel || 'Source'} <span aria-hidden="true">↗</span></a>}
+          {cardSourceUrl(item.url) && <a className="card-source" href={cardSourceUrl(item.url)} target="_blank" rel="noopener noreferrer">{item.linkLabel || 'Forrás'} <span aria-hidden="true">↗</span></a>}
           {item.prompt && <details className="card-prompt"><summary>Prompt</summary><pre>{item.prompt}</pre></details>}
         </div>
       </section>)}
     </div>
-    {!document.items.length && <p className="card-empty">No entries yet.</p>}
+    {!document.items.length && <p className="card-empty">Még nincs bejegyzés.</p>}
   </article>
 }

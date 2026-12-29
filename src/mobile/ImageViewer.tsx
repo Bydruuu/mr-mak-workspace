@@ -39,9 +39,9 @@ export default function ImageViewer({ image, onClose }: { image: ConversationIma
     // This viewer mounts separately for each opened image; gestures read refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  return <dialog ref={dialog} className="mobile-image-viewer" aria-label="Shared image preview" onCancel={event => { event.preventDefault(); onClose() }}>
-    <header><button type="button" aria-label="Close image" onClick={onClose}><Icon name="close" size={24} /></button><span>{image.name}</span><a href={`${image.url}?download=1`} download aria-label="Download image"><Icon name="down" size={23} /></a></header>
-    <div ref={stage} className="mobile-image-stage" aria-label="Image zoom area" onDoubleClick={() => { if (current.current.scale > 1) apply(initial); else zoom(2) }} onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY }); gesture() }} onPointerMove={event => {
+  return <dialog ref={dialog} className="mobile-image-viewer" aria-label="Megosztott kép előnézete" onCancel={event => { event.preventDefault(); onClose() }}>
+    <header><button type="button" aria-label="Kép bezárása" onClick={onClose}><Icon name="close" size={24} /></button><span>{image.name}</span><a href={`${image.url}?download=1`} download aria-label="Kép letöltése"><Icon name="down" size={23} /></a></header>
+    <div ref={stage} className="mobile-image-stage" aria-label="Képnagyítási terület" onDoubleClick={() => { if (current.current.scale > 1) apply(initial); else zoom(2) }} onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY }); gesture() }} onPointerMove={event => {
       if (!pointers.current.has(event.pointerId) || !baseline.current) return
       event.preventDefault(); pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
       const points = [...pointers.current.values()], first = points[0], second = points[1] || first, base = baseline.current
@@ -50,7 +50,7 @@ export default function ImageViewer({ image, onClose }: { image: ConversationIma
       const ratio = scale / base.position.scale, rect = event.currentTarget.getBoundingClientRect()
       apply({ scale, x: base.position.x * ratio + centerX - base.x + (base.x - rect.left - rect.width / 2) * (1 - ratio), y: base.position.y * ratio + centerY - base.y + (base.y - rect.top - rect.height / 2) * (1 - ratio) })
     }} onPointerUp={event => { pointers.current.delete(event.pointerId); gesture() }} onPointerCancel={event => { pointers.current.delete(event.pointerId); gesture() }}>
-      {error ? <p role="status">{error}</p> : <img src={image.url} alt={image.name} draggable={false} onError={() => setError('This image is no longer available. Close and reopen it from the conversation.')} style={{ transform: `translate(${position.x}px, ${position.y}px) scale(${position.scale})` }} />}
-    </div><footer><button type="button" aria-label="Zoom out" disabled={position.scale <= 1} onClick={() => zoom(1 / 1.5)}>−</button><button type="button" aria-label="Reset image zoom" onClick={() => apply(initial)}>{Math.round(position.scale * 100)}%</button><button type="button" aria-label="Zoom in" disabled={position.scale >= 8} onClick={() => zoom(1.5)}>+</button></footer>
+      {error ? <p role="status">{error}</p> : <img src={image.url} alt={image.name} draggable={false} onError={() => setError('Ez a kép már nem érhető el. Zárd be, és nyisd meg újra a beszélgetésből.')} style={{ transform: `translate(${position.x}px, ${position.y}px) scale(${position.scale})` }} />}
+    </div><footer><button type="button" aria-label="Kicsinyítés" disabled={position.scale <= 1} onClick={() => zoom(1 / 1.5)}>−</button><button type="button" aria-label="Nagyítás visszaállítása" onClick={() => apply(initial)}>{Math.round(position.scale * 100)}%</button><button type="button" aria-label="Nagyítás" disabled={position.scale >= 8} onClick={() => zoom(1.5)}>+</button></footer>
   </dialog>
 }

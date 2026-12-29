@@ -16,20 +16,20 @@ export default function TerminalPrompt({ prompt, answering, onAnswer, onOpenTerm
   const toggle = (index: number) => setPicks({ id: prompt.id, values: chosen.includes(index) ? chosen.filter(item => item !== index) : [...chosen, index].sort((a, b) => a - b) })
   const writing = own?.id === prompt.id ? own : null
   const sendOwn = () => { if (writing?.text.trim()) onAnswer({ text: writing.text.trim() }) }
-  return <section className="conversation-prompt" aria-label="The agent is asking for a choice">
+  return <section className="conversation-prompt" aria-label="Az ügynök választást kér">
     <header><Icon name="bell" size={14} /><strong>{prompt.question}</strong></header>
     {!!prompt.detail.length && <pre>{prompt.detail.join('\n')}</pre>}
     {prompt.kind === 'multiple'
-      ? <div className="conversation-prompt-options" role="group" aria-label="Choose any">{prompt.options.map((option, index) => index === prompt.input
-        ? <button type="button" key={index} disabled title="Type your own answer in the terminal"><span>{index + 1}</span>{option} · in the terminal</button>
+      ? <div className="conversation-prompt-options" role="group" aria-label="Válassz bármennyit">{prompt.options.map((option, index) => index === prompt.input
+        ? <button type="button" key={index} disabled title="Írd be a saját válaszodat a terminálban"><span>{index + 1}</span>{option} · a terminálban</button>
         : <button type="button" key={index} role="checkbox" aria-checked={chosen.includes(index)} disabled={answering} className={chosen.includes(index) ? 'checked' : ''} onClick={() => toggle(index)}><span>{chosen.includes(index) ? '✓' : index + 1}</span>{option}</button>)}</div>
       : <div className="conversation-prompt-options">{prompt.options.map((option, index) => index === prompt.input && writing
         ? <form key={index} className="conversation-prompt-own" onSubmit={event => { event.preventDefault(); sendOwn() }}>
           <span>{index + 1}</span>
-          <input autoFocus value={writing.text} maxLength={2000} disabled={answering} placeholder="Your answer" aria-label="Your answer" onChange={event => setOwn({ id: prompt.id, text: event.target.value })} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setOwn(null) } }} />
-          <button type="submit" disabled={answering || !writing.text.trim()}>Send answer</button>
+          <input autoFocus value={writing.text} maxLength={2000} disabled={answering} placeholder="A válaszod" aria-label="A válaszod" onChange={event => setOwn({ id: prompt.id, text: event.target.value })} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setOwn(null) } }} />
+          <button type="submit" disabled={answering || !writing.text.trim()}>Válasz küldése</button>
         </form>
         : <button type="button" key={index} disabled={answering} className={index === prompt.selected ? 'selected' : ''} onClick={() => index === prompt.input ? setOwn({ id: prompt.id, text: '' }) : onAnswer(index)}><span>{index + 1}</span>{option}</button>)}</div>}
-    <footer>{prompt.kind === 'multiple' && <button type="button" className="conversation-prompt-submit" disabled={answering} onClick={() => onAnswer({ checked: chosen })}>{prompt.submit}{chosen.length ? ` · ${chosen.length}` : ''}</button>}<button type="button" disabled={answering} onClick={() => onAnswer('cancel')}>Esc · cancel</button><button type="button" onClick={onOpenTerminal}><Icon name="terminal" size={13} />Open terminal</button></footer>
+    <footer>{prompt.kind === 'multiple' && <button type="button" className="conversation-prompt-submit" disabled={answering} onClick={() => onAnswer({ checked: chosen })}>{prompt.submit}{chosen.length ? ` · ${chosen.length}` : ''}</button>}<button type="button" disabled={answering} onClick={() => onAnswer('cancel')}>Esc · mégse</button><button type="button" onClick={onOpenTerminal}><Icon name="terminal" size={13} />Terminál megnyitása</button></footer>
   </section>
 }

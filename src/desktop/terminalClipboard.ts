@@ -31,6 +31,6 @@ export function deferredClipboardWrite(clipboard: Pick<Clipboard, 'write'> | und
   clipboard.write([new ClipboardItem({ 'text/plain': blob })]).catch(error => { if (filled) onError(error) })
   return {
     fill(text) { filled = true; resolve(new Blob([text], { type: 'text/plain' })) },
-    cancel() { reject(new Error('Terminal copy expired.')) },
+    cancel() { reject(new Error('A terminálmásolás lejárt.')) },
   }
 }

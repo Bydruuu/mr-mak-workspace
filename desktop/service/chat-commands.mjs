@@ -5,40 +5,40 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 // Built-in commands each CLI ships. `terminal` marks commands that open a picker
 // or dialog the Conversation view cannot draw, so the chat switches to Terminal.
 const CLAUDE_BUILTINS = [
-  ['add-dir', 'Add a working directory'], ['agents', 'Manage subagents', true], ['clear', 'Clear the conversation history'],
-  ['compact', 'Summarize the conversation to free context'], ['config', 'Open settings', true], ['context', 'Show context usage'],
-  ['cost', 'Show session cost and plan usage', true], ['doctor', 'Check the Claude Code installation', true], ['export', 'Export the conversation', true],
-  ['help', 'Show help', true], ['hooks', 'Manage hooks', true], ['init', 'Create a CLAUDE.md for this project'],
-  ['login', 'Sign in', true], ['logout', 'Sign out', true], ['mcp', 'Manage MCP servers', true], ['memory', 'Edit memory files', true],
-  ['model', 'Choose the model', true], ['output-style', 'Choose the output style', true], ['permissions', 'Manage tool permissions', true],
-  ['plugin', 'Manage plugins', true], ['release-notes', 'Show release notes'], ['resume', 'Resume another conversation', true],
-  ['review', 'Review a pull request'], ['rewind', 'Rewind the conversation or code', true], ['security-review', 'Review pending changes for security issues'],
-  ['status', 'Show account and system status', true], ['statusline', 'Set up the status line'], ['todos', 'Show the current todo list'],
-  ['usage', 'Show plan usage limits', true], ['vim', 'Toggle Vim editing mode'],
+  ['add-dir', 'Munkakönyvtár hozzáadása'], ['agents', 'Alagentek kezelése', true], ['clear', 'Beszélgetési előzmények törlése'],
+  ['compact', 'Beszélgetés összefoglalása a kontextus felszabadításához'], ['config', 'Beállítások megnyitása', true], ['context', 'Kontextushasználat megjelenítése'],
+  ['cost', 'Munkamenet költsége és csomaghasználat', true], ['doctor', 'Claude Code telepítés ellenőrzése', true], ['export', 'Beszélgetés exportálása', true],
+  ['help', 'Súgó megjelenítése', true], ['hooks', 'Hookok kezelése', true], ['init', 'CLAUDE.md létrehozása ehhez a projekthez'],
+  ['login', 'Bejelentkezés', true], ['logout', 'Kijelentkezés', true], ['mcp', 'MCP-szerverek kezelése', true], ['memory', 'Memóriafájlok szerkesztése', true],
+  ['model', 'Modell kiválasztása', true], ['output-style', 'Kimeneti stílus kiválasztása', true], ['permissions', 'Eszközengedélyek kezelése', true],
+  ['plugin', 'Bővítmények kezelése', true], ['release-notes', 'Kiadási megjegyzések megjelenítése'], ['resume', 'Másik beszélgetés folytatása', true],
+  ['review', 'Pull request átnézése'], ['rewind', 'Beszélgetés vagy kód visszatekerése', true], ['security-review', 'Függő változtatások biztonsági átnézése'],
+  ['status', 'Fiók és rendszer állapotának megjelenítése', true], ['statusline', 'Állapotsor beállítása'], ['todos', 'Aktuális teendőlista megjelenítése'],
+  ['usage', 'Csomaghasználati limitek megjelenítése', true], ['vim', 'Vim szerkesztési mód váltása'],
 ];
 // Checked against Codex 0.163. Commands that start another thread in the same
 // terminal (/fork, /side, /clear) are left out; /new and /resume remain.
 const CODEX_BUILTINS = [
-  ['agents', 'Open the agent command center', true], ['compact', 'Summarize the conversation to free context'],
-  ['config', 'Configure Codex preferences', true], ['copy', 'Copy the last response or part of it', true],
-  ['diff', 'Show the Git diff, including untracked files', true], ['export', 'Export the conversation as Markdown'],
-  ['fast', 'Toggle faster responses with higher usage'], ['feedback', 'Send feedback to the Codex team', true],
-  ['goal', 'Set or view the goal for a long-running task'], ['init', 'Create an AGENTS.md for this project'],
-  ['logout', 'Sign out of Codex', true], ['mcp', 'List configured MCP tools'], ['mention', 'Mention a file', true],
-  ['model', 'Choose the model and reasoning effort', true], ['new', 'Start a new conversation'],
-  ['permissions', 'Choose what Codex is allowed to do', true], ['plan', 'Switch to Plan mode'],
-  ['recap', 'Summarize the conversation now'], ['rename', 'Rename the current thread'],
-  ['resume', 'Resume another conversation', true], ['review', 'Review current changes', true],
-  ['skills', 'Choose skills for Codex to use', true], ['status', 'Show session configuration and token usage'],
+  ['agents', 'Agent parancsközpont megnyitása', true], ['compact', 'Beszélgetés összefoglalása a kontextus felszabadításához'],
+  ['config', 'Codex beállítások', true], ['copy', 'Utolsó válasz vagy egy részének másolása', true],
+  ['diff', 'Git diff megjelenítése, a nem követett fájlokkal együtt', true], ['export', 'Beszélgetés exportálása Markdownként'],
+  ['fast', 'Gyorsabb válaszok váltása nagyobb használattal'], ['feedback', 'Visszajelzés küldése a Codex csapatának', true],
+  ['goal', 'Hosszú feladat céljának beállítása vagy megtekintése'], ['init', 'AGENTS.md létrehozása ehhez a projekthez'],
+  ['logout', 'Kijelentkezés a Codexből', true], ['mcp', 'Beállított MCP-eszközök listázása'], ['mention', 'Fájl megemlítése', true],
+  ['model', 'Modell és gondolkodási erősség kiválasztása', true], ['new', 'Új beszélgetés indítása'],
+  ['permissions', 'Annak kiválasztása, mit tehet a Codex', true], ['plan', 'Váltás tervezési módba'],
+  ['recap', 'Beszélgetés összefoglalása most'], ['rename', 'Aktuális szál átnevezése'],
+  ['resume', 'Másik beszélgetés folytatása', true], ['review', 'Aktuális változtatások átnézése', true],
+  ['skills', 'Codex által használt készségek kiválasztása', true], ['status', 'Munkamenet beállításai és tokenhasználat'],
 ];
 const ANTIGRAVITY_BUILTINS = [
-  ['clear', 'Clear the conversation history'], ['compact', 'Summarize the conversation to free context'],
-  ['goal', 'Run a long-running task until the goal is achieved'], ['plan', 'Step-by-step planning before execution'],
-  ['model', 'Choose the model'], ['effort', 'Set reasoning effort'],
-  ['skills', 'List and select available skills', true], ['mcp', 'Manage MCP servers', true],
-  ['agents', 'Manage subagents', true], ['browser', 'Browser automation and testing'],
-  ['learn', 'Persist behavior for future tasks'], ['boost', 'Deep thinking and rigorous verification'],
-  ['help', 'Show help', true], ['exit', 'Exit the CLI session', true],
+  ['clear', 'Beszélgetési előzmények törlése'], ['compact', 'Beszélgetés összefoglalása a kontextus felszabadításához'],
+  ['goal', 'Hosszú feladat futtatása a cél eléréséig'], ['plan', 'Lépésenkénti tervezés végrehajtás előtt'],
+  ['model', 'Modell kiválasztása'], ['effort', 'Gondolkodási erősség beállítása'],
+  ['skills', 'Elérhető készségek listázása és kiválasztása', true], ['mcp', 'MCP-szerverek kezelése', true],
+  ['agents', 'Alagentek kezelése', true], ['browser', 'Böngészőautomatizálás és tesztelés'],
+  ['learn', 'Viselkedés megőrzése későbbi feladatokhoz'], ['boost', 'Mély gondolkodás és alapos ellenőrzés'],
+  ['help', 'Súgó megjelenítése', true], ['exit', 'Kilépés a CLI munkamenetből', true],
 ];
 
 // A single frontmatter value, including a folded or literal block (`description: >`).

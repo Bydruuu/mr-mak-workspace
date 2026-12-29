@@ -35,7 +35,7 @@ export function useInstall() {
       const choice = await event.userChoice
       if (choice.outcome === 'accepted') setInstalled(true)
       else dismiss()
-    } catch { setError('Installation could not open. Use your browser’s Install app or Add to Home Screen menu.') }
+    } catch { setError('A telepítés nem tudott megnyílni. Használd a böngésző Alkalmazás telepítése vagy Hozzáadás a kezdőképernyőhöz menüjét.') }
     finally { setBusy(false) }
   }
   return { available: available && !installed, installed, dismissed, busy, error, dismiss, install }

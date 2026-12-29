@@ -18,15 +18,15 @@ const optionsCache = new Map<string, Options>()
 
 // "claude-opus-5-5" reads as "Opus"; a catalog name wins.
 function shortModel(model: string | null, name: string | null, models: ModelChoice[]): string {
-  if (!model && !name) return 'Model'
+  if (!model && !name) return 'Modell'
   const known = models.find(item => sameModel(item.id, model))
   if (known) return known.shortName
   const family = model && /^claude-([a-z]+)/i.exec(model)?.[1]
   if (family) return family[0].toUpperCase() + family.slice(1)
   if (name) return name.split(/\s+/)[0]
-  return model ? modelLabel(model) : 'Model'
+  return model ? modelLabel(model) : 'Modell'
 }
-const effortName = (effort: string) => effort === 'xhigh' ? 'extra high' : effort
+const effortName = (effort: string) => ({ low: 'alacsony', medium: 'közepes', high: 'magas', xhigh: 'extra magas', max: 'max' } as Record<string, string>)[effort] || effort
 
 export default function ModelMenu({ session, model, modelName, effort, running, onOpenTerminal }: {
   session: ChatSession; model: string | null; modelName: string | null; effort: string | null; running: boolean; onOpenTerminal: () => void
@@ -46,7 +46,7 @@ export default function ModelMenu({ session, model, modelName, effort, running, 
   const pending = (applied.model && !sameModel(applied.model, model)) || (applied.effort && applied.effort !== effort) ? applied : {}
   const shownModel = pending.model ?? model
   const shownEffort = pending.effort ?? effort
-  const label = `${shortModel(shownModel, pending.model ? null : modelName, models)}${shownEffort ? ` · ${shownEffort}` : ''}`
+  const label = `${shortModel(shownModel, pending.model ? null : modelName, models)}${shownEffort ? ` · ${effortName(shownEffort)}` : ''}`
 
   useEffect(() => { if (!applied.model && !applied.effort) return; const timer = window.setTimeout(() => setApplied({}), 60_000); return () => clearTimeout(timer) }, [applied])
 
@@ -97,7 +97,7 @@ export default function ModelMenu({ session, model, modelName, effort, running, 
       // Only the parts Claude Code confirmed replace what the chip shows.
       const confirmed = { ...(result.model && { model: result.model }), ...(result.effort && { effort: result.effort }) }
       if (confirmed.model || confirmed.effort) setApplied(value => ({ ...value, ...confirmed }))
-      if (!result.applied) setError(result.note || 'Claude Code did not confirm this change, so the previous setting is kept.')
+      if (!result.applied) setError(result.note || 'A Claude Code nem erősítette meg ezt a módosítást, ezért a korábbi beállítás marad.')
       refreshChatStats(session.id)
     } catch (err) { setError(err instanceof Error ? err.message : String(err)) }
     finally { setBusy(null) }
@@ -114,39 +114,39 @@ export default function ModelMenu({ session, model, modelName, effort, running, 
 
   return <div className="model-menu">
     <button ref={chip} type="button" className="model-menu-chip" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? menuId : undefined}
-      title={`${modelName || model || 'Model'}${shownEffort ? ` · ${effortName(shownEffort)} effort` : ''} · change`}
+      title={`${modelName || model || 'Modell'}${shownEffort ? ` · ${effortName(shownEffort)} gondolkodási erősség` : ''} · módosítás`}
       onClick={() => setOpen(value => !value)} onKeyDown={event => { if (event.key === 'ArrowUp' && !open) { event.preventDefault(); setOpen(true) } }}>
       <span>{label}</span><i aria-hidden="true">▾</i>
     </button>
-    {open && <div ref={panel} id={menuId} className="model-menu-panel" role="dialog" aria-label="Model and effort" tabIndex={-1} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close() } }}>
+    {open && <div ref={panel} id={menuId} className="model-menu-panel" role="dialog" aria-label="Modell és gondolkodási erősség" tabIndex={-1} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close() } }}>
       {claude ? <>
-        <div className="model-menu-title">Model</div>
-        <div className="model-menu-list" role="radiogroup" aria-label="Model" onKeyDown={event => roving(event, 'ArrowDown', 'ArrowUp')}>
-          {!options && !error && <p className="model-menu-note">Loading models…</p>}
+        <div className="model-menu-title">Modell</div>
+        <div className="model-menu-list" role="radiogroup" aria-label="Modell" onKeyDown={event => roving(event, 'ArrowDown', 'ArrowUp')}>
+          {!options && !error && <p className="model-menu-note">Modellek betöltése…</p>}
           {models.map((item, index) => {
             const checked = sameModel(item.id, shownModel)
             const focusable = checked || (!current && index === 0)
             return <button key={item.id} type="button" role="radio" aria-checked={checked} tabIndex={focusable ? 0 : -1} disabled={!running || !!busy}
               className={`model-menu-option ${checked ? 'selected' : ''}`} onClick={() => { if (!checked) void apply({ model: item.id }) }}>
-              <span>{item.name}</span>{item.contextWindow ? <small>{item.contextWindow >= 1_000_000 ? `${item.contextWindow / 1_000_000}M` : `${Math.round(item.contextWindow / 1000)}k`} context</small> : null}
+              <span>{item.name}</span>{item.contextWindow ? <small>{item.contextWindow >= 1_000_000 ? `${item.contextWindow / 1_000_000}M` : `${Math.round(item.contextWindow / 1000)}k`} kontextus</small> : null}
               {checked && <b aria-hidden="true">✓</b>}
             </button>
           })}
         </div>
-        <div className="model-menu-title">Effort</div>
-        <div className="model-menu-efforts" role="radiogroup" aria-label="Reasoning effort" onKeyDown={event => roving(event, 'ArrowRight', 'ArrowLeft')}>
+        <div className="model-menu-title">Gondolkodási erősség</div>
+        <div className="model-menu-efforts" role="radiogroup" aria-label="Gondolkodási erősség" onKeyDown={event => roving(event, 'ArrowRight', 'ArrowLeft')}>
           {efforts.map((level, index) => {
             const checked = level === shownEffort
-            return <button key={level} type="button" role="radio" aria-checked={checked} aria-label={`${effortName(level)} effort`} tabIndex={checked || (!efforts.includes(shownEffort || '') && index === 0) ? 0 : -1} disabled={!running || !!busy}
-              className={checked ? 'selected' : ''} onClick={() => { if (!checked) void apply({ effort: level }) }}>{level}</button>
+            return <button key={level} type="button" role="radio" aria-checked={checked} aria-label={`${effortName(level)} gondolkodási erősség`} tabIndex={checked || (!efforts.includes(shownEffort || '') && index === 0) ? 0 : -1} disabled={!running || !!busy}
+              className={checked ? 'selected' : ''} onClick={() => { if (!checked) void apply({ effort: level }) }}>{effortName(level)}</button>
           })}
         </div>
-        <p className="model-menu-note" role="status">{busy ? `Applying the ${busy}…` : error || (!running ? 'Resume the chat to change its model.' : 'Applies to this chat now and to new chats in this folder; Claude Code also keeps it as its default for new sessions. Mid-conversation, the next reply rereads the history without the prompt cache.')}</p>
+        <p className="model-menu-note" role="status">{busy ? `Alkalmazás: ${busy === 'model' ? 'modell' : 'gondolkodási erősség'}…` : error || (!running ? 'A modell módosításához folytasd a beszélgetést.' : 'Erre a beszélgetésre most, és az ebben a mappában induló új beszélgetésekre vonatkozik; a Claude Code alapértelmezettként is megtartja új munkamenetekhez. Beszélgetés közben a következő válasz prompt-gyorsítótár nélkül olvassa újra az előzményt.')}</p>
       </> : <>
         <div className="model-menu-title">{({ codex: 'Codex', antigravity: 'Antigravity', opencode: 'OpenCode', kimi: 'Kimi' } as Record<string, string>)[session.agent] || session.agent}</div>
-        <p className="model-menu-note">{modelName || model || 'Model not reported yet'}{effort ? ` · ${effortName(effort)} effort` : ''}</p>
-        <p className="model-menu-note">This CLI changes its model only in its own picker, which opens in the terminal.</p>
-        <button type="button" className="model-menu-action" disabled={!running} onClick={() => { close(); onOpenTerminal(); api(`/sessions/${session.id}/send`, { text: picker, paths: [] }).catch(err => setError(err instanceof Error ? err.message : String(err))) }}>Open its {picker} picker in Terminal</button>
+        <p className="model-menu-note">{modelName || model || 'Még nincs jelentett modell'}{effort ? ` · ${effortName(effort)} gondolkodási erősség` : ''}</p>
+        <p className="model-menu-note">Ez a CLI csak a saját választójában módosítja a modellt, amely a terminálban nyílik meg.</p>
+        <button type="button" className="model-menu-action" disabled={!running} onClick={() => { close(); onOpenTerminal(); api(`/sessions/${session.id}/send`, { text: picker, paths: [] }).catch(err => setError(err instanceof Error ? err.message : String(err))) }}>{picker} választó megnyitása a terminálban</button>
         {error && <p className="model-menu-note" role="status">{error}</p>}
       </>}
     </div>}

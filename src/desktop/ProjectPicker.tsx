@@ -8,7 +8,7 @@ const sameFolder = (a: string, b: string) => {
   const clean = (value: string) => value.trim().replace(/[\\/]+$/, '').replace(/\//g, isWindows ? '\\' : '/')
   return isWindows ? clean(a).toLowerCase() === clean(b).toLowerCase() : clean(a) === clean(b)
 }
-const sourceLabel = (project: RecentProject) => project.sources.includes('workspace') ? 'Mr. Mak Workspace' : project.sources.includes('claude') ? 'Claude Code' : project.sources.includes('codex') ? 'Codex' : 'Mr. Mak'
+const sourceLabel = (project: RecentProject) => project.sources.includes('workspace') ? 'Mr. Mak Munkaterület' : project.sources.includes('claude') ? 'Claude Code' : project.sources.includes('codex') ? 'Codex' : 'Mr. Mak'
 
 // Recent folders from Claude Code, Codex and earlier Mr. Mak chats, pinned favorites
 // first. The folder field stays editable.
@@ -19,15 +19,15 @@ export default function ProjectPicker({ cwd, choose }: { cwd: string; choose: (p
   const pin = (project: RecentProject) => api<RecentProject[]>('/recent-projects/pin', { path: project.path, pinned: !project.pinned }).then(setProjects).catch(reportError)
   const shown = (projects || []).filter(item => `${item.name} ${item.path}`.toLowerCase().includes(query.trim().toLowerCase()))
   return <div className="desk-field project-field">
-    <span className="project-field-heading">Project <small>Synced with Claude Code, Codex and your chats</small></span>
-    {(projects?.length || 0) > 6 && <div className="project-search"><Icon name="search" size={14} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Find a project…" aria-label="Find a project" /></div>}
-    <div className="project-list" role="radiogroup" aria-label="Recent projects">
+    <span className="project-field-heading">Projekt <small>Szinkronban a Claude Code-dal, a Codexszel és a beszélgetéseiddel</small></span>
+    {(projects?.length || 0) > 6 && <div className="project-search"><Icon name="search" size={14} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Projekt keresése…" aria-label="Projekt keresése" /></div>}
+    <div className="project-list" role="radiogroup" aria-label="Legutóbbi projektek">
       {shown.map(item => { const selected = sameFolder(item.path, cwd); return <div key={item.path} className={`project-row ${selected ? 'selected' : ''}`}>
         <button type="button" role="radio" aria-checked={selected} className="project-choice" title={item.path} onClick={() => choose(item.path)}><Icon name="folder" size={16} /><span><strong>{item.name}</strong><small>{item.path}</small></span><em>{sourceLabel(item)}</em></button>
-        {!item.sources.includes('workspace') && <button type="button" className={`desk-icon project-pin ${item.pinned ? 'active' : ''}`} aria-pressed={item.pinned} aria-label={`${item.pinned ? 'Unpin' : 'Pin'} ${item.name}`} title={item.pinned ? 'Unpin project' : 'Pin to the top'} onClick={() => void pin(item)}><Icon name="pin" size={13} /></button>}
+        {!item.sources.includes('workspace') && <button type="button" className={`desk-icon project-pin ${item.pinned ? 'active' : ''}`} aria-pressed={item.pinned} aria-label={`${item.pinned ? 'Rögzítés feloldása:' : 'Rögzítés:'} ${item.name}`} title={item.pinned ? 'Rögzítés feloldása' : 'Rögzítés felülre'} onClick={() => void pin(item)}><Icon name="pin" size={13} /></button>}
       </div> })}
-      {!projects && <p className="desk-muted">Loading projects…</p>}
-      {projects && !shown.length && <p className="desk-muted">{query ? 'No matching projects.' : 'Projects you open in Claude Code or here will be listed.'}</p>}
+      {!projects && <p className="desk-muted">Projektek betöltése…</p>}
+      {projects && !shown.length && <p className="desk-muted">{query ? 'Nincs találat.' : 'Az itt vagy Claude Code-ban megnyitott projektek itt jelennek meg.'}</p>}
     </div>
   </div>
 }

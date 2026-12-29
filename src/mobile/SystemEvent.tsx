@@ -8,7 +8,7 @@ export interface SystemFinding { summary: string; file?: string; line?: number; 
 export interface SystemEventData { kind: 'agent' | 'command' | 'output' | 'notice'; title: string; status?: string; detail?: string; findings?: SystemFinding[] }
 
 const icons = { agent: 'skills', command: 'terminal', output: 'history', notice: 'bell' } as const
-const labels = { agent: 'Agent', command: 'Command', output: 'Output', notice: 'Notice' } as const
+const labels = { agent: 'Agent', command: 'Parancs', output: 'Kimenet', notice: 'Értesítés' } as const
 
 // Text the CLI added to the conversation (background agents, slash commands and their
 // output, relays), shown as one compact line that opens to the readable result.
@@ -21,7 +21,7 @@ export default function SystemEvent({ event, time, expanded = false, components,
   const status = event.status?.toLowerCase()
   const head = <><Icon name={icons[event.kind]} size={13} /><b>{labels[event.kind]}</b><span className="system-event-title">{event.title}</span>
     {status && <small className={`system-event-status ${status}`}>{status}</small>}
-    {findings.length > 0 && <small>{findings.length} {findings.length === 1 ? 'finding' : 'findings'}</small>}
+    {findings.length > 0 && <small>{findings.length} {findings.length === 1 ? 'találat' : 'találat'}</small>}
     {time && <time>{time}</time>}{expandable && <Icon name="down" size={12} />}</>
   return <div className={`system-event ${event.kind} ${open ? 'open' : ''}`}>
     {expandable ? <button type="button" className="system-event-head" aria-expanded={open} onClick={() => setOpen(value => !value)}>{head}</button> : <div className="system-event-head">{head}</div>}
@@ -31,7 +31,7 @@ export default function SystemEvent({ event, time, expanded = false, components,
       {findings.length > 0 && <ol className="system-event-findings">{findings.map((item, index) => <li key={index}>
         {item.file && <span className="system-event-file">{fileLink ? fileLink(item.file, `${item.file}${item.line ? `:${item.line}` : ''}`) : `${item.file}${item.line ? `:${item.line}` : ''}`}</span>}
         <p>{item.summary}</p>
-        {item.detail && <details><summary>Scenario</summary><p>{item.detail}</p></details>}
+        {item.detail && <details><summary>Forgatókönyv</summary><p>{item.detail}</p></details>}
       </li>)}</ol>}
     </div>}
   </div>

@@ -69,7 +69,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   if (await dictation.initializeProvider?.(settings, savedSettings !== null)) await saveJson(settingsPath, settings);
   dictation.providerChoice = () => settings.transcribeProvider || null;
   const chooseDictation = async provider => {
-    if (!['local', 'openai', 'openrouter', 'off'].includes(provider)) throw Object.assign(new Error('Choose a supported speech-to-text provider.'), { status: 400 });
+    if (!['local', 'openai', 'openrouter', 'off'].includes(provider)) throw Object.assign(new Error('Válassz támogatott beszédfelismerő szolgáltatót.'), { status: 400 });
     settings.transcribeProvider = provider; await saveSettings();
     const info = await dictation.status();
     broadcast('settings', { settings }); broadcast('dictation', { dictation: info });
@@ -119,8 +119,8 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
       const latestRequest = requestText || coordinator.operations.get(operationId)?.text || '';
       if (['reopen_chat', 'send_to_chat', 'attach_files'].includes(name)) {
         const target = sessions.get(args.id);
-        if (target.agent === 'shell') throw new Error('Use the local shell directly. Mr. Mak can send tasks only to agent chats.');
-        if (target.bypass && settings.defaultBypass !== true) throw new Error('This chat uses bypass permissions. Send the task directly, or enable bypass yourself in Settings before using Mr. Mak to control it.');
+        if (target.agent === 'shell') throw new Error('Használd közvetlenül a helyi shellt. A Mr. Mak csak agent beszélgetéseknek küldhet feladatot.');
+        if (target.bypass && settings.defaultBypass !== true) throw new Error('Ez a beszélgetés bypass engedélyeket használ. Küldd a feladatot közvetlenül, vagy engedélyezd magad a bypass módot a Beállításokban, mielőtt a Mr. Makkal irányítanád.');
       }
       switch (name) {
         case 'list_chats': return sessions.active();
@@ -131,7 +131,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         case 'pin_chat': return sessions.pin(args.id, args.pinned);
         case 'open_chat': {
           args = openChatArguments(args);
-          if (args.bypass === true && settings.defaultBypass !== true) throw new Error('To enable bypass, choose it yourself in New chat or Settings. Mr. Mak cannot raise the selected permission level.');
+          if (args.bypass === true && settings.defaultBypass !== true) throw new Error('A bypass engedélyezéséhez válaszd ki magad az Új beszélgetésben vagy a Beállításokban. A Mr. Mak nem emelheti a kiválasztott engedélyszintet.');
           const session = await sessions.create({ agent: args.agent, cwd: args.cwd, name: taskTitle(args.name), effort: taskEffort(latestRequest, args.effort), bypass: args.bypass === false ? false : settings.defaultBypass === true });
           focus(session.id); return session;
         }
@@ -146,7 +146,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         case 'workspace_activity': return workspace.activity(args.date);
         case 'update_workspace': return workspace.update(args.entityId, args);
         case 'show_workspace': {
-          if (args.entityId && !(await registry()).entities.some(item => item.id === args.entityId)) throw new Error('Workspace report does not exist');
+          if (args.entityId && !(await registry()).entities.some(item => item.id === args.entityId)) throw new Error('A Munkaterület-jelentés nem létezik');
           workspaceRoute = args.entityId ? `#/${encodeURIComponent(args.entityId)}${Number.isInteger(args.step) ? '/' + args.step : ''}` : null;
           settings.workspaceRoute = workspaceRoute; scheduleSettings();
           show('workspace', { route: workspaceRoute }); return { shown: true, route: workspaceRoute };
@@ -192,21 +192,21 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
 
   const contentServer = http.createServer(async (request, response) => {
     try {
-      if (request.headers.host !== new URL(files.origin).host || !['GET', 'HEAD'].includes(request.method)) throw Object.assign(new Error('Not allowed'), { status: 403 });
+      if (request.headers.host !== new URL(files.origin).host || !['GET', 'HEAD'].includes(request.method)) throw Object.assign(new Error('Nem engedélyezett'), { status: 403 });
       await files.content(request, response, new URL(request.url, files.origin));
     } catch (error) { if (!response.headersSent) json(response, error.status || 404, { error: publicError(error) }); }
   });
   files.origin = await listen(contentServer);
 
   function authorize(request) {
-    if (request.headers.host !== new URL(origin).host) throw Object.assign(new Error('Unexpected host'), { status: 403 });
-    if (request.headers.origin && request.headers.origin !== origin) throw Object.assign(new Error('Unexpected origin'), { status: 403 });
-    if (!equalSecret(request.headers.authorization, `Bearer ${token}`)) throw Object.assign(new Error('Open Mr. Mak from its desktop launcher'), { status: 401 });
+    if (request.headers.host !== new URL(origin).host) throw Object.assign(new Error('Váratlan host'), { status: 403 });
+    if (request.headers.origin && request.headers.origin !== origin) throw Object.assign(new Error('Váratlan eredet'), { status: 403 });
+    if (!equalSecret(request.headers.authorization, `Bearer ${token}`)) throw Object.assign(new Error('Nyisd meg a Mr. Makot az asztali indítójából'), { status: 401 });
   }
   const server = http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url, origin);
-      if (request.headers.host !== new URL(origin).host) throw Object.assign(new Error('Unexpected host'), { status: 403 });
+      if (request.headers.host !== new URL(origin).host) throw Object.assign(new Error('Váratlan host'), { status: 403 });
       if (url.pathname === '/health') return json(response, 200, { service: 'mrmak', version: '0.6.0' });
       // An <img> cannot send the bearer token. Its unguessable, short-lived grant
       // is issued only through an authorized messages request for this chat.
@@ -218,7 +218,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         const cardImage = /^\/api\/workspace\/cards\/([^/]+)\/(\d+)\/images$/.exec(url.pathname);
         if (method === 'POST' && cardImage) return json(response, 201, await cards.image(decodeURIComponent(cardImage[1]), Number(cardImage[2]), request, url.searchParams.get('name')));
         if (method === 'POST' && url.pathname === '/api/files/import') {
-          if (Number(request.headers['content-length']) > MAX_FILE_BYTES) throw Object.assign(new Error('Choose files of 1 GB or less.'), { status: 413 });
+          if (Number(request.headers['content-length']) > MAX_FILE_BYTES) throw Object.assign(new Error('Válassz legfeljebb 1 GB-os fájlokat.'), { status: 413 });
           const result = await importFile(request, url.searchParams.get('folder'), url.searchParams.get('name'));
           await integrations.publish('artifact', { kind: 'imported', ...result });
           broadcast('workspace-changed', {});
@@ -226,7 +226,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         }
         if (method === 'POST' && url.pathname === '/api/attachments') {
           const chunks = []; let length = 0;
-          for await (const chunk of request) { length += chunk.length; if (length > MAX_IMAGE_BYTES) throw Object.assign(new Error('Choose an image smaller than 25 MB.'), { status: 413 }); chunks.push(chunk); }
+          for await (const chunk of request) { length += chunk.length; if (length > MAX_IMAGE_BYTES) throw Object.assign(new Error('Válassz 25 MB-nál kisebb képet.'), { status: 413 }); chunks.push(chunk); }
           return json(response, 201, await attachments.save(Buffer.concat(chunks), decodeURIComponent(request.headers['x-file-name'] || 'Screenshot')));
         }
         if (method === 'GET' && url.pathname === '/api/dictation') return json(response, 200, await dictation.status());
@@ -272,7 +272,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         if (method === 'GET' && url.pathname === '/api/recent-projects') return json(response, 200, await projectList());
         if (method === 'POST' && url.pathname === '/api/recent-projects/pin') {
           const project = (await projectList()).find(item => typeof data.path === 'string' && projectKey(item.path) === projectKey(data.path));
-          if (!project || typeof data.pinned !== 'boolean') throw new Error('Choose a project from the list.');
+          if (!project || typeof data.pinned !== 'boolean') throw new Error('Válassz projektet a listából.');
           const others = (settings.pinnedProjects || []).filter(item => projectKey(item) !== projectKey(project.path));
           settings.pinnedProjects = data.pinned ? [...others, project.path].slice(-30) : others;
           await saveSettings(); broadcast('settings', { settings });
@@ -282,7 +282,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         if (method === 'POST' && url.pathname === '/api/preview/show') {
           // A link in a chat may be relative to that chat's working folder.
           const base = typeof data.sessionId === 'string' ? sessions.get(data.sessionId).cwd : repo;
-          if (typeof data.path !== 'string' || !data.path.trim() || /[\x00-\x1f]/.test(data.path)) throw new Error('Choose a local file or folder.');
+          if (typeof data.path !== 'string' || !data.path.trim() || /[\x00-\x1f]/.test(data.path)) throw new Error('Válassz helyi fájlt vagy mappát.');
           const target = await realpath(path.resolve(base, data.path));
           if ((await stat(target)).isDirectory()) { native({ type: 'reveal', path: target }); return json(response, 200, { shown: 'folder', path: target }); }
           const preview = await files.preview(target); show('workspace', { preview });
@@ -292,7 +292,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         if (method === 'POST' && url.pathname === '/api/history/import') return json(response, 201, await sessions.importConversation(data));
         if (method === 'GET' && url.pathname === '/api/files') return json(response, 200, await files.list(url.searchParams.get('path') || repo, url.searchParams.get('mode') || 'main', url.searchParams.get('q') || ''));
         if (method === 'POST' && url.pathname === '/api/files/pick') {
-          if (typeof data.requestId !== 'string' || !/^[a-f\d-]{36}$/i.test(data.requestId)) throw new Error('Invalid file picker request.');
+          if (typeof data.requestId !== 'string' || !/^[a-f\d-]{36}$/i.test(data.requestId)) throw new Error('Érvénytelen fájlválasztó kérés.');
           native({ type: 'pick-files', window: 'chats', requestId: data.requestId });
           return json(response, 200, { requested: true });
         }
@@ -401,7 +401,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
             // One prompt: the text and any attached paths are pasted together, then submitted.
             const session = sessions.get(id), text = typeof data.text === 'string' ? data.text : '';
             const paths = Array.isArray(data.paths) && data.paths.length ? await attachments.paths(data.paths) : [];
-            if (!text.trim() && !paths.length) throw new Error('Write a message or attach a file.');
+            if (!text.trim() && !paths.length) throw new Error('Írj üzenetet, vagy csatolj fájlt.');
             return json(response, 200, sessions.input(id, `${text}${paths.length ? `${text ? '\n' : ''}${attachmentText(paths, session.agent)}` : ''}`, { coordinator: true, submit: true }));
           }
           if (method === 'POST' && action === 'focus') return json(response, 200, focus(id));
@@ -415,7 +415,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           if (method === 'DELETE' && !action) return json(response, 200, await closeChat(id));
         }
         if (method === 'POST' && url.pathname === '/api/window') {
-          if (!['chats', 'workspace'].includes(data.window) || !['show', 'hide', 'minimize', 'pin'].includes(data.action)) throw new Error('Unknown window action');
+          if (!['chats', 'workspace'].includes(data.window) || !['show', 'hide', 'minimize', 'pin'].includes(data.action)) throw new Error('Ismeretlen ablakművelet');
           native({ type: 'window', action: data.action, window: data.window, value: !!data.value }); return json(response, 200, { requested: true });
         }
         if (method === 'POST' && url.pathname === '/api/reveal') {
@@ -425,7 +425,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         if (method === 'POST' && url.pathname === '/api/coordinator') return json(response, 200, await askMak(data));
         if (method === 'POST' && url.pathname === '/api/coordinator/prepare') { await coordinator.start(); return json(response, 200, { ready: true, model: coordinator.model }); }
         if (method === 'POST' && url.pathname === '/api/live/transcript') {
-          if (typeof data.id !== 'string' || data.id.length > 200 || !Array.isArray(data.captions)) throw new Error('A voice session and captions are required.');
+          if (typeof data.id !== 'string' || data.id.length > 200 || !Array.isArray(data.captions)) throw new Error('Hangmunkamenet és feliratok szükségesek.');
           const captions = data.captions.slice(-50).filter(item => ['user', 'assistant'].includes(item.role) && typeof item.text === 'string').map(item => ({ role: item.role, text: item.text.slice(0, 1000), start: Number(item.start) || 0, end: Number(item.end) || 0 }));
           const transcript = { id: data.id, at: new Date().toISOString(), captions };
           voiceHistory = [...voiceHistory.filter(item => item.id !== data.id), transcript].slice(-12);
@@ -438,11 +438,11 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           return json(response, 200, { released: true });
         }
         if (method === 'POST' && url.pathname === '/api/live/session') {
-          if (voiceOwner && voiceOwner.clientId !== data.clientId) throw new Error(`Voice is already active in the ${voiceOwner.surface} window`);
-          if (typeof data.sdp !== 'string' || !data.sdp.trim() || typeof data.clientId !== 'string') throw new Error('A microphone connection is required');
+          if (voiceOwner && voiceOwner.clientId !== data.clientId) throw new Error(`A hang már aktív a(z) ${voiceOwner.surface === 'chats' ? 'Beszélgetések' : 'Munkaterület'} ablakban`);
+          if (typeof data.sdp !== 'string' || !data.sdp.trim() || typeof data.clientId !== 'string') throw new Error('Mikrofonkapcsolat szükséges');
           const keys = parseEnv(await readFile(path.join(repo, '.env'), 'utf8').catch(() => ''));
           const key = keys.OPENAI_API_KEY || keys.OPENAI_KEY || process.env.OPENAI_API_KEY;
-          if (!key) throw new Error('Add OPENAI_API_KEY to the repository .env, then press the nose again.');
+          if (!key) throw new Error('Add hozzá az OPENAI_API_KEY kulcsot a repository .env fájljához, majd nyomd meg újra az orrot.');
           voiceOwner = { clientId: data.clientId, surface: data.surface === 'chats' ? 'chats' : 'workspace' };
           broadcast('voice-owner', { owner: voiceOwner });
           try {
@@ -451,16 +451,16 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
                 body: JSON.stringify({ session: voiceSession(settings), transport: { type: 'webrtc', sdp: data.sdp } }),
             });
             const value = await result.json().catch(() => ({}));
-            if (!result.ok) throw new Error(`OpenAI Live (${result.status}): ${value.error?.message || 'Session could not be started'}`);
+            if (!result.ok) throw new Error(`OpenAI Live (${result.status}): ${value.error?.message || 'A munkamenet nem indítható'}`);
             return json(response, 201, value);
           } catch (error) { voiceOwner = null; broadcast('voice-owner', { owner: null }); throw error; }
         }
-        throw Object.assign(new Error('Endpoint not found'), { status: 404 });
+        throw Object.assign(new Error('Végpont nem található'), { status: 404 });
       }
-      if (!['GET', 'HEAD'].includes(request.method)) throw Object.assign(new Error('Not allowed'), { status: 405 });
+      if (!['GET', 'HEAD'].includes(request.method)) throw Object.assign(new Error('Nem engedélyezett'), { status: 405 });
       const relative = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
       const { file, info } = await realFile(uiDir, relative);
-      if (!info.isFile()) throw new Error('File not found');
+      if (!info.isFile()) throw new Error('Fájl nem található');
       await serveFile(request, response, file, info, {
         'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
         'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: ${files.origin}; media-src 'self' blob: ${files.origin}; connect-src 'self' ws://127.0.0.1:* ${files.origin}; frame-src http://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`,

@@ -39,7 +39,7 @@ export default function MakCard({ entity }: { entity: WorkspaceEntity }) {
           <span aria-hidden="true">{categoryIcon(entity.category)}</span>
           {entity.category || 'other'}
         </span>
-        {entity.pinned && <span className="chip chip-pin">pinned</span>}
+        {entity.pinned && <span className="chip chip-pin">rögzített</span>}
       </div>
 
       <div className="card-project-title">
@@ -65,11 +65,11 @@ export default function MakCard({ entity }: { entity: WorkspaceEntity }) {
               <div
                 className="card-progress-bar"
                 role="progressbar"
-                aria-label="Progress"
+                aria-label="Haladás"
                 aria-valuemin={0}
                 aria-valuemax={progress.total}
                 aria-valuenow={progress.done}
-                aria-valuetext={`${progress.done} of ${progress.total}${progress.label ? ` ${progress.label}` : ''}`}
+                aria-valuetext={`${progress.done} / ${progress.total}${progress.label ? ` ${progress.label}` : ''}`}
               >
                 <span style={{ width: `${progress.percent}%` }} />
               </div>
@@ -80,12 +80,12 @@ export default function MakCard({ entity }: { entity: WorkspaceEntity }) {
 
       <div className="card-foot">
         <span>
-          {steps} step{steps === 1 ? '' : 's'}
+          {steps} lépés
         </span>
         <span>·</span>
         <span>{entity.updated ?? entity.created}</span>
         <span className="card-open" aria-hidden="true">
-          open →
+          megnyitás →
         </span>
       </div>
     </a>

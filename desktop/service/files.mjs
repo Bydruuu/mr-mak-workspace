@@ -67,7 +67,7 @@ export class Files {
     if (site) return site.ready;
     const server = http.createServer(async (request, response) => {
       try {
-        if (request.headers.host !== site.host || !['GET', 'HEAD'].includes(request.method)) throw Object.assign(new Error('Not allowed'), { status: 403 });
+        if (request.headers.host !== site.host || !['GET', 'HEAD'].includes(request.method)) throw Object.assign(new Error('Nem engedélyezett'), { status: 403 });
         await this.content(request, response, new URL(request.url, site.origin), token);
       } catch (error) { if (!response.headersSent) json(response, error.status || 404, { error: publicError(error) }); }
     });
@@ -110,7 +110,7 @@ export class Files {
       return { name: entry.name, path: full, directory: info?.isDirectory() || entry.isDirectory(), size: info?.size || 0, modifiedAt: info?.mtime.toISOString() || null };
     }));
     if (atRoot && mode !== 'all') {
-      for (const [name, relative] of [['Claude skills', '.claude/skills'], ['Codex skills', '.agents/skills']]) {
+      for (const [name, relative] of [['Claude készségek', '.claude/skills'], ['Codex készségek', '.agents/skills']]) {
         const full = path.join(this.repo, relative), info = await stat(full).catch(() => null);
         if (info?.isDirectory()) result.push({ name, path: full, directory: true, size: 0, modifiedAt: info.mtime.toISOString() });
       }
@@ -121,26 +121,26 @@ export class Files {
   async preview(file) {
     const actual = await realpath(path.resolve(expandHome(file)));
     const info = await stat(actual);
-    if (!info.isFile()) throw new Error('Choose a file to preview');
+    if (!info.isFile()) throw new Error('Válassz fájlt az előnézethez');
     const ext = path.extname(actual).toLowerCase();
     const base = { path: actual, name: path.basename(actual), size: info.size };
     if (['.html', '.htm', '.pdf'].includes(ext)) return { ...base, kind: 'document', url: this.url(actual) };
     if (/^image\//.test(mime[ext] || '')) return { ...base, kind: 'image', url: this.url(actual) };
     if (/^(video|audio)\//.test(mime[ext] || '')) return { ...base, kind: mime[ext].split('/')[0], url: this.url(actual) };
     if (textExtensions.has(ext) || info.size === 0 || path.basename(actual).startsWith('.env')) {
-      if (info.size > 2 * 1024 * 1024) return { ...base, kind: 'unsupported', reason: 'This text file is larger than the 2 MB preview limit.' };
+      if (info.size > 2 * 1024 * 1024) return { ...base, kind: 'unsupported', reason: 'Ez a szövegfájl nagyobb a 2 MB-os előnézeti limitnél.' };
       const bytes = await readFile(actual);
       return { ...base, kind: 'text', text: bytes.toString('utf8'), ...(ext === '.md' ? { revision: createHash('sha256').update(bytes).digest('hex'), url: this.url(actual) } : {}) };
     }
-    return { ...base, kind: 'unsupported', reason: 'Open this file in its desktop application.' };
+    return { ...base, kind: 'unsupported', reason: 'Nyisd meg ezt a fájlt az asztali alkalmazásában.' };
   }
   async saveMarkdown({ path: requested, text, revision }) {
-    if (typeof requested !== 'string' || path.extname(requested).toLowerCase() !== '.md' || typeof text !== 'string' || Buffer.byteLength(text) > 2 * 1024 * 1024 || !/^[a-f0-9]{64}$/.test(revision || '')) throw new Error('Choose a Markdown file of up to 2 MB with a current revision.');
+    if (typeof requested !== 'string' || path.extname(requested).toLowerCase() !== '.md' || typeof text !== 'string' || Buffer.byteLength(text) > 2 * 1024 * 1024 || !/^[a-f0-9]{64}$/.test(revision || '')) throw new Error('Válassz legfeljebb 2 MB-os Markdown fájlt aktuális verzióval.');
     const operation = this.writes.catch(() => {}).then(async () => {
       const actual = await realpath(path.resolve(requested));
-      if (path.extname(actual).toLowerCase() !== '.md') throw new Error('Only Markdown files can be edited.');
+      if (path.extname(actual).toLowerCase() !== '.md') throw new Error('Csak Markdown fájlok szerkeszthetők.');
       const original = await readFile(actual);
-      if (createHash('sha256').update(original).digest('hex') !== revision) throw Object.assign(new Error('This file changed on disk. Your draft is kept. Reopen the file to compare before saving.'), { status: 409 });
+      if (createHash('sha256').update(original).digest('hex') !== revision) throw Object.assign(new Error('Ez a fájl megváltozott a lemezen. A vázlatod megmarad. Mentés előtt nyisd meg újra a fájlt az összehasonlításhoz.'), { status: 409 });
       const backupFolder = path.join(this.repo, '.mrmak', 'markdown-backups');
       await mkdir(backupFolder, { recursive: true });
       const id = `${Date.now()}-${randomUUID()}`;
@@ -149,7 +149,7 @@ export class Files {
       const temp = path.join(path.dirname(actual), `.${path.basename(actual)}.${id}.tmp`);
       try {
         await writeFile(temp, text, { flag: 'wx' });
-        if (createHash('sha256').update(await readFile(actual)).digest('hex') !== revision) throw Object.assign(new Error('This file changed while saving. Your draft is kept; reopen the file to compare.'), { status: 409 });
+        if (createHash('sha256').update(await readFile(actual)).digest('hex') !== revision) throw Object.assign(new Error('Ez a fájl mentés közben megváltozott. A vázlatod megmarad; nyisd meg újra a fájlt az összehasonlításhoz.'), { status: 409 });
         await rename(temp, actual);
       } finally { await unlink(temp).catch(() => {}); }
       return this.preview(actual);
@@ -163,11 +163,11 @@ export class Files {
     const scoped = match && (!siteToken || match[1] === siteToken) ? this.scoped.get(match[1]) : null;
     if (scoped && scoped.expires < Date.now()) {
       this.scoped.delete(match[1]); response.once('close', () => this.dropScoped(match[1]));
-      throw Object.assign(new Error('Preview not found'), { status: 404 });
+      throw Object.assign(new Error('Előnézet nem található'), { status: 404 });
     }
-    if (!match || !(scoped || (!siteToken && this.grants.has(match[1])))) throw Object.assign(new Error('Preview not found'), { status: 404 });
+    if (!match || !(scoped || (!siteToken && this.grants.has(match[1])))) throw Object.assign(new Error('Előnézet nem található'), { status: 404 });
     const relative = decodeURIComponent(match[2]).replaceAll('\\', '/');
-    if (relative.split('/').some(secretPart)) throw Object.assign(new Error('Private application files cannot be loaded by reports'), { status: 403 });
+    if (relative.split('/').some(secretPart)) throw Object.assign(new Error('Privát alkalmazásfájlokat a jelentések nem tölthetnek be'), { status: 403 });
     const root = scoped ? scoped.root : this.grants.get(match[1]);
     let fileRoot = root, filePath = relative;
     if (scoped) {
@@ -178,11 +178,11 @@ export class Files {
         fileRoot = path.dirname(path.resolve(root, scoped.prefix)); filePath = path.basename(scoped.prefix);
       } else if (root === this.repo && sharedReportFile(relative)) {
         fileRoot = path.join(root, 'workspace/_shared'); filePath = relative.slice('workspace/_shared/'.length);
-      } else throw Object.assign(new Error('This file is outside the selected report.'), { status: 403 });
+      } else throw Object.assign(new Error('Ez a fájl a kiválasztott jelentésen kívül van.'), { status: 403 });
     }
     // Resolve links against the allowed folder, not the repository root.
     const { file, info } = await realFile(fileRoot, filePath);
-    if (!info.isFile()) throw Object.assign(new Error('File not found'), { status: 404 });
+    if (!info.isFile()) throw Object.assign(new Error('Fájl nem található'), { status: 404 });
     const headers = { 'Referrer-Policy': 'no-referrer', 'Access-Control-Allow-Origin': this.uiOrigin, 'Cross-Origin-Resource-Policy': 'cross-origin' };
     const document = /\.(html?|svg)$/i.test(file), html = /\.html?$/i.test(file);
     // HTML runs on its folder's port. SVG stays an opaque document on the shared port, so <img> keeps working in the UI.

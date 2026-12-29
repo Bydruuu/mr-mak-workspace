@@ -29,7 +29,7 @@ export default function VoiceInput({ id, connected, disabled, config, hotkey = f
       if (!alive.current) return
       if (saved) { setRecording(saved); setSeconds(saved.seconds); setPhase('saved') }
       setRecovered(true)
-    }).catch(() => { if (alive.current) { setRecovered(true); setError('Recording recovery is unavailable. Keep this page open while dictating.') } })
+    }).catch(() => { if (alive.current) { setRecovered(true); setError('A felvétel visszaállítása nem érhető el. Diktálás közben hagyd nyitva ezt az oldalt.') } })
     const hidden = () => { if (document.visibilityState === 'hidden') stop() }
     document.addEventListener('visibilitychange', hidden)
     return () => { alive.current = false; controller.current?.abort(); stop(); document.removeEventListener('visibilitychange', hidden) }
@@ -59,13 +59,13 @@ export default function VoiceInput({ id, connected, disabled, config, hotkey = f
       setRecording(null); setPhase('idle'); setError('')
     } catch (err) {
       if (!alive.current || request !== serial.current) return
-      setPhase('saved'); setError(err instanceof Error ? err.message : 'Could not transcribe. Your recording is saved; try again.')
+      setPhase('saved'); setError(err instanceof Error ? err.message : 'Nem sikerült átírni. A felvétel mentve van; próbáld újra.')
     } finally { if (controller.current === abort) controller.current = null; if (alive.current && request === serial.current) busyHandler.current(false) }
   }
   async function start() {
     if (disabled || !connected || !recovered || phase !== 'idle') return
-    if (!config?.available) { setError(config?.provider === 'off' ? 'Dictation is off. Choose a provider in Phone settings or desktop Settings.' : config?.provider === 'openai' || config?.provider === 'openrouter' ? 'The selected paid provider needs an API key on your computer. Choose Local Whisper for free dictation.' : 'Set up local Whisper on your computer to enable free voice input.'); return }
-    if (!supported) { setError('Microphone recording is unavailable in this browser. Open the HTTPS page in Chrome or Safari, or use your keyboard microphone.'); return }
+    if (!config?.available) { setError(config?.provider === 'off' ? 'A diktálás ki van kapcsolva. Válassz szolgáltatót a telefon beállításaiban vagy az asztali Beállításokban.' : config?.provider === 'openai' || config?.provider === 'openrouter' ? 'A kiválasztott fizetős szolgáltatóhoz API-kulcs kell a gépeden. Válassz helyi Whisper-t az ingyenes diktáláshoz.' : 'Állítsd be a helyi Whisper-t a gépeden az ingyenes hangbevitelhez.'); return }
+    if (!supported) { setError('A mikrofonos felvétel nem érhető el ebben a böngészőben. Nyisd meg a HTTPS-oldalt Chrome-ban vagy Safari-ban, vagy használd a billentyűzet mikrofonját.'); return }
     setPhase('permission'); setError(''); busyHandler.current(true); discard.current = false
     const request = ++serial.current
     try {
@@ -74,16 +74,16 @@ export default function VoiceInput({ id, connected, disabled, config, hotkey = f
       if (document.visibilityState === 'hidden') { captured.getTracks().forEach(track => track.stop()); setPhase('idle'); busyHandler.current(false); return }
       stream.current = captured
       const mimeType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(type => MediaRecorder.isTypeSupported(type))
-      if (!mimeType) throw new Error('This browser cannot record a supported audio format. Use your keyboard microphone.')
+      if (!mimeType) throw new Error('Ez a böngésző nem tud támogatott hangformátumot rögzíteni. Használd a billentyűzet mikrofonját.')
       const active = new MediaRecorder(captured, { mimeType, audioBitsPerSecond: 64000 })
       recorder.current = active
       const chunks: Blob[] = [], started = Date.now(); let size = 0
       active.ondataavailable = event => {
         if (!event.data.size) return
         chunks.push(event.data); size += event.data.size
-        if (size > config.maxBytes) { discard.current = true; stop(true); if (alive.current) setError('Recording is too large. Please record a shorter message.') }
+        if (size > config.maxBytes) { discard.current = true; stop(true); if (alive.current) setError('A felvétel túl nagy. Rögzíts rövidebb üzenetet.') }
       }
-      active.onerror = () => { stop(true); if (alive.current) setError('Recording was interrupted. Please try again.') }
+      active.onerror = () => { stop(true); if (alive.current) setError('A felvétel megszakadt. Próbáld újra.') }
       active.onstop = () => {
         release(); recorder.current = null
         if (discard.current || !size) { if (alive.current) { setPhase('idle'); busyHandler.current(false) }; return }
@@ -93,7 +93,7 @@ export default function VoiceInput({ id, connected, disabled, config, hotkey = f
           try { await saveVoiceDraft(id, saved) } catch { durable = false }
           if (!alive.current) return
           setRecording(saved); setSeconds(saved.seconds); setPhase('saved'); busyHandler.current(false)
-          if (!durable) setError('Keep this page open: the phone could not save the recording. You can still transcribe or download it.')
+          if (!durable) setError('Hagyd nyitva ezt az oldalt: a telefon nem tudta menteni a felvételt. Így is átírhatod vagy letöltheted.')
           if (durable && document.visibilityState === 'visible') await transcribe(saved)
         })()
       }
@@ -106,12 +106,12 @@ export default function VoiceInput({ id, connected, disabled, config, hotkey = f
       release()
       if (!alive.current || request !== serial.current) return
       setPhase('idle'); busyHandler.current(false)
-      setError(err instanceof DOMException && err.name === 'NotAllowedError' ? 'Allow microphone access in your browser, then try again. Your typed draft is unchanged.' : err instanceof Error ? err.message : 'Could not start the microphone.')
+      setError(err instanceof DOMException && err.name === 'NotAllowedError' ? 'Engedélyezd a mikrofont a böngészőben, majd próbáld újra. A begépelt piszkozatod változatlan.' : err instanceof Error ? err.message : 'Nem sikerült elindítani a mikrofont.')
     }
   }
   async function remove() {
     serial.current++; controller.current?.abort(); stop(true)
-    try { await deleteVoiceDraft(id) } catch { setError('Could not remove the saved recording. Try again.'); return }
+    try { await deleteVoiceDraft(id) } catch { setError('Nem sikerült törölni a mentett felvételt. Próbáld újra.'); return }
     setRecording(null); setPhase('idle'); setError(''); busyHandler.current(false)
   }
   function download() {
@@ -123,13 +123,13 @@ export default function VoiceInput({ id, connected, disabled, config, hotkey = f
   }
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
   return <div ref={root} className={`mobile-voice ${phase}`}>
-    <button type="button" className="mobile-icon mobile-mic" aria-label={phase === 'recording' ? 'Stop recording and transcribe' : 'Dictate a message'} title={hotkey ? 'Dictate a message · double-tap Ctrl' : 'Dictate a message'}disabled={phase !== 'recording' && (disabled || !connected || !recovered || phase !== 'idle')} onClick={() => phase === 'recording' ? stop() : void start()}><Icon name={phase === 'recording' ? 'stop' : 'mic'} /></button>
+    <button type="button" className="mobile-icon mobile-mic" aria-label={phase === 'recording' ? 'Felvétel leállítása és átírás' : 'Üzenet diktálása'} title={hotkey ? 'Üzenet diktálása · dupla Ctrl' : 'Üzenet diktálása'}disabled={phase !== 'recording' && (disabled || !connected || !recovered || phase !== 'idle')} onClick={() => phase === 'recording' ? stop() : void start()}><Icon name={phase === 'recording' ? 'stop' : 'mic'} /></button>
     {phase !== 'idle' && <div className="mobile-voice-panel" role="status">
-      <span>{phase === 'permission' ? 'Allow microphone access…' : phase === 'recording' ? `Recording ${clock} · tap Stop when finished` : phase === 'transcribing' ? 'Transcribing… Your message will stay a draft.' : `Saved recording · ${clock}`}</span>
-      {phase === 'recording' && <button type="button" onClick={() => stop(true)}>Cancel recording</button>}
-      {phase === 'saved' && <div><button type="button" disabled={!connected || disabled} onClick={() => recording && void transcribe(recording)}>Transcribe recording</button><button type="button" onClick={download}>Download audio</button><button type="button" onClick={() => void remove()}>Discard recording</button></div>}
-      {phase === 'recording' && <small>Up to {config?.maxSeconds || 120} seconds. Transcription uses {config?.provider === 'local' ? 'local Whisper on your computer; no API credit' : config?.provider === 'openrouter' ? 'OpenRouter API credit' : 'OpenAI API credit'}.</small>}
+      <span>{phase === 'permission' ? 'Mikrofon engedélyezése…' : phase === 'recording' ? `Felvétel ${clock} · koppints a Leállításra, ha kész` : phase === 'transcribing' ? 'Átírás… Az üzeneted piszkozat marad.' : `Mentett felvétel · ${clock}`}</span>
+      {phase === 'recording' && <button type="button" onClick={() => stop(true)}>Felvétel elvetése</button>}
+      {phase === 'saved' && <div><button type="button" disabled={!connected || disabled} onClick={() => recording && void transcribe(recording)}>Felvétel átírása</button><button type="button" onClick={download}>Hang letöltése</button><button type="button" onClick={() => void remove()}>Felvétel törlése</button></div>}
+      {phase === 'recording' && <small>Legfeljebb {config?.maxSeconds || 120} másodperc. Az átírás {config?.provider === 'local' ? 'a gépeden lévő helyi Whisper-t (nincs API-kredit)' : config?.provider === 'openrouter' ? 'OpenRouter API-kreditet' : 'OpenAI API-kreditet'} használ.</small>}
     </div>}
-    {error && <div className="mobile-voice-error" role="alert">{error}<button type="button" aria-label="Dismiss voice input error" onClick={() => setError('')}><Icon name="close" size={14} /></button></div>}
+    {error && <div className="mobile-voice-error" role="alert">{error}<button type="button" aria-label="Hangbeviteli hiba bezárása" onClick={() => setError('')}><Icon name="close" size={14} /></button></div>}
   </div>
 }

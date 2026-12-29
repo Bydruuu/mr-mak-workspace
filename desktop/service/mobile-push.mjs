@@ -39,7 +39,7 @@ export class MobilePush {
     if (subscription === null) delete device.push;
     else {
       const { endpoint, keys } = subscription || {};
-      if (!pushEndpoint(endpoint) || !base64url(keys?.p256dh, 200) || !base64url(keys?.auth, 100)) fail('This browser returned an invalid notification subscription.');
+      if (!pushEndpoint(endpoint) || !base64url(keys?.p256dh, 200) || !base64url(keys?.auth, 100)) fail('Ez a böngésző érvénytelen értesítési feliratkozást adott vissza.');
       // A phone paired again in the same browser keeps one subscription, not two.
       for (const other of this.gateway.state.devices) if (other !== device && other.push?.endpoint === endpoint) delete other.push;
       device.push = { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } };
@@ -49,7 +49,7 @@ export class MobilePush {
   }
   // Muting belongs to the chat, so every paired phone stays quiet for it.
   async mute(id, muted) {
-    if (!uuid(id) || typeof muted !== 'boolean') fail('Choose whether to mute this chat.');
+    if (!uuid(id) || typeof muted !== 'boolean') fail('Válaszd ki, némítsam-e ezt a beszélgetést.');
     const known = new Set(this.gateway.sessions.list().map(item => item.id));
     const list = this.muted().filter(item => item !== id && known.has(item));
     if (muted) list.push(id);
@@ -63,7 +63,7 @@ export class MobilePush {
     this.waiting.set(session.id, waiting); this.answered.set(session.id, answers);
     // A finished answer also leaves the chat to the person. Marking a chat unread by
     // hand keeps its completion version, so it notifies nobody.
-    const body = waiting && !was ? 'Waiting for you' : answers > known && session.unread ? 'Finished · your turn' : null;
+    const body = waiting && !was ? 'Rád vár' : answers > known && session.unread ? 'Kész · te jössz' : null;
     if (!body || !this.gateway.active) return;
     if (this.muted().includes(session.id)) return;
     // Someone already has this chat open on a phone in front of them.
@@ -82,7 +82,7 @@ export class MobilePush {
     }
     return { devices, dropped };
   }
-  async notify(session, body = 'Waiting for you') {
+  async notify(session, body = 'Rád vár') {
     const { devices, dropped } = this.recipients();
     let changed = dropped;
     // Web Push requires an https: or mailto: contact; the tailnet address identifies this app.

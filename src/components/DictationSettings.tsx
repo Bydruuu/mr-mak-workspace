@@ -10,13 +10,13 @@ export default function DictationSettings({ info, onChange, disabled = false }: 
     finally { setBusy(false) }
   }
   const selected = info?.providers?.find(item => item.id === info.provider)
-  return <section className="dictation-settings" aria-label="Speech-to-text settings">
-    <h3>Speech-to-text</h3>
-    <label>Dictation provider<select aria-label="Dictation provider" value={info?.provider || 'local'} disabled={disabled || busy || !info} onChange={event => void change(event.target.value)}>
-      {(info?.providers || [{ id: 'local', label: 'Local Whisper · Free' }, { id: 'openai', label: 'OpenAI · Paid' }, { id: 'openrouter', label: 'OpenRouter · Paid' }, { id: 'off', label: 'Off' }]).map(provider => <option key={provider.id} value={provider.id}>{provider.label}</option>)}
+  return <section className="dictation-settings" aria-label="Beszédfelismerés beállításai">
+    <h3>Beszédfelismerés</h3>
+    <label>Diktálási szolgáltató<select aria-label="Diktálási szolgáltató" value={info?.provider || 'local'} disabled={disabled || busy || !info} onChange={event => void change(event.target.value)}>
+      {(info?.providers || [{ id: 'local', label: 'Helyi Whisper · Ingyenes' }, { id: 'openai', label: 'OpenAI · Fizetős' }, { id: 'openrouter', label: 'OpenRouter · Fizetős' }, { id: 'off', label: 'Ki' }]).map(provider => <option key={provider.id} value={provider.id}>{provider.label}</option>)}
     </select></label>
-    <p>{selected?.detail} Shared by desktop and all paired phones. Changes apply to the next transcription; text stays a draft.</p>
-    {selected && !selected.available && <p role="status">{selected.id === 'local' ? 'Local Whisper needs setup on your computer.' : `${selected.id === 'openai' ? 'OPENAI_API_KEY' : 'OPENROUTER_API_KEY'} is missing. Add it to the computer workspace .env.`} No automatic switch to another provider.</p>}
+    <p>{selected?.detail} A számítógép és minden párosított telefon közösen használja. A változás a következő átírásra érvényes; a szöveg vázlat marad.</p>
+    {selected && !selected.available && <p role="status">{selected.id === 'local' ? 'A helyi Whisper beállítást igényel a számítógépeden.' : `${selected.id === 'openai' ? 'OPENAI_API_KEY' : 'OPENROUTER_API_KEY'} hiányzik. Add hozzá a számítógép munkaterületének .env fájljához.`} Nincs automatikus váltás másik szolgáltatóra.</p>}
     {error && <p role="alert">{error}</p>}
   </section>
 }

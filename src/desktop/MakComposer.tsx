@@ -27,7 +27,7 @@ export default function MakComposer({ connected, sending, onSend }: {
 
   async function attach(files: File[]) {
     if (!files.length || disabled || busy.current) return
-    if (images.length + files.length > maxImages) { setError(`Attach up to ${maxImages} images per message.`); return }
+    if (images.length + files.length > maxImages) { setError(`Üzenetenként legfeljebb ${maxImages} kép csatolható.`); return }
     busy.current = true; setUploading(true); setError('')
     try {
       for (const file of files) {
@@ -51,20 +51,20 @@ export default function MakComposer({ connected, sending, onSend }: {
   }
 
   return <div className="mak-composer">
-    {error && <div className="voice-error" role="alert"><span>{error}</span><button className="desk-icon" aria-label="Dismiss message error" onClick={() => setError('')}><Icon name="close" size={14} /></button></div>}
-    {images.length > 0 && <div className="voice-attachments" aria-label="Attached images">{images.map(image => <div className="voice-attachment" key={image.path}>
+    {error && <div className="voice-error" role="alert"><span>{error}</span><button className="desk-icon" aria-label="Üzenethiba bezárása" onClick={() => setError('')}><Icon name="close" size={14} /></button></div>}
+    {images.length > 0 && <div className="voice-attachments" aria-label="Csatolt képek">{images.map(image => <div className="voice-attachment" key={image.path}>
       <ZoomImage src={image.url} alt={image.name} />
-      <button className="desk-icon" title={`Remove ${image.name}`} aria-label={`Remove ${image.name}`} disabled={disabled} onClick={() => setImages(previous => previous.filter(item => item.path !== image.path))}><Icon name="close" size={12} /></button>
+      <button className="desk-icon" title={`${image.name} eltávolítása`} aria-label={`${image.name} eltávolítása`} disabled={disabled} onClick={() => setImages(previous => previous.filter(item => item.path !== image.path))}><Icon name="close" size={12} /></button>
     </div>)}</div>}
     <form className="voice-compose" onSubmit={send}>
-      <input ref={picker} type="file" hidden multiple accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" aria-label="Choose images for Mr. Mak" onChange={event => { const files = Array.from(event.target.files || []); event.target.value = ''; void attach(files) }} />
-      <button type="button" title="Attach images" aria-label="Attach images" disabled={disabled} onClick={() => picker.current?.click()}><Icon name="attach" size={17} /></button>
-      <textarea value={draft} rows={2} onChange={event => setDraft(event.target.value)} placeholder="Or tell Mak here…" aria-label="Message Mr. Mak" aria-describedby="mak-compose-hint" disabled={disabled}
+      <input ref={picker} type="file" hidden multiple accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" aria-label="Képek kiválasztása Mr. Maknak" onChange={event => { const files = Array.from(event.target.files || []); event.target.value = ''; void attach(files) }} />
+      <button type="button" title="Képek csatolása" aria-label="Képek csatolása" disabled={disabled} onClick={() => picker.current?.click()}><Icon name="attach" size={17} /></button>
+      <textarea value={draft} rows={2} onChange={event => setDraft(event.target.value)} placeholder="Vagy írd ide Maknak…" aria-label="Üzenet Mr. Maknak" aria-describedby="mak-compose-hint" disabled={disabled}
         onPaste={event => { const files = Array.from(event.clipboardData.files).filter(file => file.type.startsWith('image/')); if (files.length) { event.preventDefault(); void attach(files) } }}
         onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} />
       <VoiceInput id="desktop-mak" connected={connected} disabled={disabled} config={dictation} hotkey transcriber={transcribeDesktopAudio} onBusy={setVoiceBusy} onText={(text, recordingId) => { if (voiceIds.current.has(recordingId)) return; voiceIds.current.add(recordingId); setDraft(current => current ? `${current}\n${text}` : text) }} />
-      <button type="submit" title="Send to Mr. Mak" aria-label="Send to Mr. Mak" disabled={disabled || voiceBusy || (!draft.trim() && !images.length)}><Icon name="send" size={17} /></button>
+      <button type="submit" title="Küldés Mr. Maknak" aria-label="Küldés Mr. Maknak" disabled={disabled || voiceBusy || (!draft.trim() && !images.length)}><Icon name="send" size={17} /></button>
     </form>
-    <div className="voice-compose-hint" id="mak-compose-hint" role="status">{uploading ? 'Saving images in inbox…' : 'Enter to send · Shift+Enter for a new line · Paste images'}</div>
+    <div className="voice-compose-hint" id="mak-compose-hint" role="status">{uploading ? 'Képek mentése az inboxba…' : 'Enter: küldés · Shift+Enter: új sor · Kép beillesztése'}</div>
   </div>
 }

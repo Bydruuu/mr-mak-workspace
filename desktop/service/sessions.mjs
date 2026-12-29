@@ -112,7 +112,7 @@ export class Sessions extends EventEmitter {
   }
   get(id) {
     const session = this.items.get(id);
-    if (!session) throw Object.assign(new Error('Chat no longer exists'), { status: 404 });
+    if (!session) throw Object.assign(new Error('A beszélgetés már nem létezik'), { status: 404 });
     return session;
   }
   changed(session) {
@@ -121,13 +121,13 @@ export class Sessions extends EventEmitter {
   }
 
   async create(options) {
-    if (this.closed) throw new Error('Mr. Mak is shutting down');
-    if (this.active().length >= 80) throw new Error('Close a tab before opening another (80 open tab limit). Closed chats remain in History.');
+    if (this.closed) throw new Error('A Mr. Mak leáll');
+    if (this.active().length >= 80) throw new Error('Zárj be egy lapot, mielőtt újat nyitnál (80 nyitott lap a limit). A bezárt beszélgetések az Előzményekben maradnak.');
     const agent = String(options.agent || 'codex');
     nativeConversationId(options.resumeId);
-    if (options.effort && !workerEfforts.includes(options.effort)) throw new Error('Reasoning effort must be medium, high, xhigh or max.');
+    if (options.effort && !workerEfforts.includes(options.effort)) throw new Error('A gondolkodási erősség medium, high, xhigh vagy max lehet.');
     const cwd = await workingFolder(options.cwd || this.repo);
-    if (!(await stat(cwd)).isDirectory()) throw new Error('Working folder must be a directory');
+    if (!(await stat(cwd)).isDirectory()) throw new Error('A munkamappának könyvtárnak kell lennie');
     const now = new Date().toISOString();
     // The model and effort last chosen in this folder's chat footer, unless the caller chose.
     const remembered = await rememberedChoice(this.stateDir, cwd, agent).catch(() => ({}));
@@ -151,11 +151,11 @@ export class Sessions extends EventEmitter {
   }
 
   async importConversation({ agent, nativeId, name, cwd, pinned = false, bypass = false, group = null }) {
-    if (!['codex', 'claude', 'antigravity', 'opencode', 'kimi'].includes(agent) || typeof nativeId !== 'string' || !nativeId.trim()) throw new Error('Choose an agent and its native conversation ID.');
+    if (!['codex', 'claude', 'antigravity', 'opencode', 'kimi'].includes(agent) || typeof nativeId !== 'string' || !nativeId.trim()) throw new Error('Válassz agentet és a natív beszélgetésazonosítóját.');
     nativeId = nativeConversationId(nativeId.trim());
-    if (agent === 'antigravity' && !validAntigravityId(nativeId)) throw new Error('Use the Antigravity conversation UUID from its /resume picker.');
+    if (agent === 'antigravity' && !validAntigravityId(nativeId)) throw new Error('Használd az Antigravity beszélgetés UUID-ját a /resume választójából.');
     cwd = await workingFolder(cwd || this.repo);
-    if (!(await stat(cwd)).isDirectory()) throw new Error('Working folder must be a directory');
+    if (!(await stat(cwd)).isDirectory()) throw new Error('A munkamappának könyvtárnak kell lennie');
     const existing = [...this.items.values()].find(item => item.agent === agent && item.nativeId === nativeId);
     if (existing) { existing.name = englishTitle(name, existing.name); existing.pinned = pinned; this.changed(existing); await this.persist(); return publicSession(existing); }
     const now = new Date().toISOString();
@@ -189,13 +189,13 @@ export class Sessions extends EventEmitter {
       if (opencodeMajor === 2) resumeId ||= session.nativeId;
       env = opencodeEnvironment(env, { stateDir: this.stateDir, session, major: opencodeMajor });
     }
-    if (this.closed || !session.open) throw new Error('The chat was closed before its terminal started.');
-    if (session.agent === 'antigravity' && resumeId && !validAntigravityId(resumeId)) throw new Error('Use the Antigravity conversation UUID from its /resume picker.');
+    if (this.closed || !session.open) throw new Error('A beszélgetést bezárták, mielőtt a terminálja elindult volna.');
+    if (session.agent === 'antigravity' && resumeId && !validAntigravityId(resumeId)) throw new Error('Használd az Antigravity beszélgetés UUID-ját a /resume választójából.');
     const antigravityLog = session.agent === 'antigravity' ? await prepareAntigravityLog(this.stateDir, session.id) : undefined;
     const noDaemon = session.agent === 'codex' && await codexSupportsNoDaemon(env);
-    if (this.closed || !session.open) throw new Error('The chat was closed before its terminal started.');
+    if (this.closed || !session.open) throw new Error('A beszélgetést bezárták, mielőtt a terminálja elindult volna.');
     const settings = session.agent === 'claude' ? await statusSettings(this.stateDir, session, env).catch(() => null) : undefined;
-    if (this.closed || !session.open) throw new Error('The chat was closed before its terminal started.');
+    if (this.closed || !session.open) throw new Error('A beszélgetést bezárták, mielőtt a terminálja elindult volna.');
     const command = terminalCommand(session.agent, { bypass: session.bypass, resumeId, nativeId: session.nativeId, effort: session.effort, model: session.agent === 'claude' ? session.model : undefined, settings, opencodeMajor, antigravityLog, noDaemon, ...first });
     if (session.agent === 'codex') env.CODEX_INTERNAL_ORIGINATOR_OVERRIDE = `mrmak_chat_${session.id}`;
     if (session.terminal) this.resetTerminal(session);
@@ -236,7 +236,7 @@ export class Sessions extends EventEmitter {
       session.activity = 'idle';
       session.exitCode = exitCode;
       this.changed(session);
-      this.emit('notice', { id: randomUUID(), sessionId: session.id, name: session.name, kind: 'exit', text: `${session.name} exited (${exitCode}).`, at: new Date().toISOString() });
+      this.emit('notice', { id: randomUUID(), sessionId: session.id, name: session.name, kind: 'exit', text: `${session.name} kilépett (${exitCode}).`, at: new Date().toISOString() });
       if (session.agent === 'antigravity') this.recoverNative(session).catch(() => {});
       if (session.agent === 'codex' && !session.nativeId) this.read(session.id).then(({ screen }) => {
         const match = /codex resume ([a-f0-9-]{36})/i.exec(screen);
@@ -428,10 +428,10 @@ export class Sessions extends EventEmitter {
 
   input(id, data, { coordinator = false, submit = false } = {}) {
     const session = this.get(id);
-    if (!session.process) throw new Error('This terminal is stopped. Resume it before sending a message.');
-    if (coordinator && session.agent === 'shell') throw new Error('Mr. Mak can send messages to agent chats; type shell commands directly in the local shell.');
-    if (typeof data !== 'string' || data.length > 64000) throw new Error('Message is too large');
-    if (coordinator && Date.now() - Date.parse(session.lastInputAt || 0) < 2500) throw new Error('You are typing in this chat. Wait a moment before sending through Mr. Mak.');
+    if (!session.process) throw new Error('Ez a terminál le van állítva. Folytasd üzenetküldés előtt.');
+    if (coordinator && session.agent === 'shell') throw new Error('A Mr. Mak agent beszélgetéseknek küldhet üzenetet; a shell parancsokat írd közvetlenül a helyi shellbe.');
+    if (typeof data !== 'string' || data.length > 64000) throw new Error('Az üzenet túl nagy');
+    if (coordinator && Date.now() - Date.parse(session.lastInputAt || 0) < 2500) throw new Error('Éppen gépelsz ebben a beszélgetésben. Várj egy pillanatot, mielőtt a Mr. Makon keresztül küldenél.');
     // Enter can submit /compact, /clear, /new or /resume in a native CLI. Drop
     // the previous snapshot until fresh telemetry arrives; do not parse the TUI
     // input editor or assume that submitted text was accepted as a command.
@@ -479,7 +479,7 @@ export class Sessions extends EventEmitter {
   // not manual typing, so a message sent right after them is not held back.
   keys(id, data) {
     const session = this.get(id);
-    if (!session.process) throw new Error('This terminal is stopped. Resume it before sending a message.');
+    if (!session.process) throw new Error('Ez a terminál le van állítva. Folytasd üzenetküldés előtt.');
     session.process.write(data);
     session.attention = false;
     this.changed(session);
@@ -508,14 +508,14 @@ export class Sessions extends EventEmitter {
   // "Later" hides the fresh-chat suggestion for a day and "Not for this chat" for good.
   // It is kept with the chat, so a restart or another window does not bring it back.
   snoozeHandoff(id, value) {
-    if (![null, 'later', 'never'].includes(value)) throw Object.assign(new Error('Choose later or never.'), { status: 400 });
+    if (![null, 'later', 'never'].includes(value)) throw Object.assign(new Error('Válaszd: később vagy soha.'), { status: 400 });
     const session = this.get(id);
     session.handoffSnooze = value === 'never' ? { never: true } : value === 'later' ? { until: new Date(Date.now() + 24 * 3600_000).toISOString() } : null;
     this.changed(session);
     return publicSession(session);
   }
   color(id, value) {
-    if (value !== null && (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value))) throw new Error('Choose a valid tab color.');
+    if (value !== null && (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value))) throw new Error('Válassz érvényes lapszínt.');
     const session = this.get(id); session.tabColor = value?.toLowerCase() || null; this.changed(session);
     return publicSession(session);
   }
@@ -541,8 +541,8 @@ export class Sessions extends EventEmitter {
     for (const [key, members] of projects) {
       const existing = [...reserved].find(([, folders]) => folders.size === 1 && folders.has(key));
       if (existing) { names.set(key, existing[0]); continue; }
-      let base = members[0].cwd.split(/[\\/]/).filter(Boolean).at(-1)?.slice(0, 50) || 'Project';
-      try { base = groupLabel(base) || 'Project'; } catch { base = 'Project'; }
+      let base = members[0].cwd.split(/[\\/]/).filter(Boolean).at(-1)?.slice(0, 50) || 'Projekt';
+      try { base = groupLabel(base) || 'Projekt'; } catch { base = 'Projekt'; }
       if (Object.hasOwn(Object.prototype, base)) base += ' project';
       let name = base, suffix = 2;
       while (reserved.has(name)) name = `${base} (${suffix++})`;
@@ -603,9 +603,9 @@ export class Sessions extends EventEmitter {
   }
   async reorder(id, targetId, position) {
     const session = this.get(id), target = this.get(targetId);
-    if (!['before', 'after'].includes(position)) throw new Error('Choose a valid tab position.');
-    if (!session.open || !target.open) throw new Error('Only open tabs can be reordered.');
-    if (session.pinned !== target.pinned) throw new Error('Pinned tabs stay together. Move a tab within the pinned or the unpinned tabs.');
+    if (!['before', 'after'].includes(position)) throw new Error('Válassz érvényes laphelyzetet.');
+    if (!session.open || !target.open) throw new Error('Csak nyitott lapok rendezhetők át.');
+    if (session.pinned !== target.pinned) throw new Error('A rögzített lapok együtt maradnak. A lapot a rögzített vagy a nem rögzített lapokon belül mozgasd.');
     if (id === targetId) return this.active();
     // Dropping beside a tab of another group joins that group; dropping beside an
     // ungrouped tab leaves the current group.
@@ -622,12 +622,12 @@ export class Sessions extends EventEmitter {
   // tab or beside the whole of another group, never into the middle of one.
   async moveGroup(name, pinned, targetId, position) {
     const group = groupLabel(name), target = this.get(targetId);
-    if (!['before', 'after'].includes(position)) throw new Error('Choose a valid tab position.');
-    if (!target.open) throw new Error('Only open tabs can be reordered.');
-    if (target.pinned !== !!pinned) throw new Error('Pinned tabs stay together. Move a group within the pinned or the unpinned tabs.');
+    if (!['before', 'after'].includes(position)) throw new Error('Válassz érvényes laphelyzetet.');
+    if (!target.open) throw new Error('Csak nyitott lapok rendezhetők át.');
+    if (target.pinned !== !!pinned) throw new Error('A rögzített lapok együtt maradnak. A csoportot a rögzített vagy a nem rögzített lapokon belül mozgasd.');
     const siblings = this.list().filter(item => item.pinned === target.pinned);
     const block = siblings.filter(item => item.group === group);
-    if (!group || !block.some(item => item.open)) throw Object.assign(new Error('That group has no open tabs.'), { status: 404 });
+    if (!group || !block.some(item => item.open)) throw Object.assign(new Error('Annak a csoportnak nincs nyitott lapja.'), { status: 404 });
     if (target.group === group) return this.active();
     const rest = siblings.filter(item => item.group !== group);
     const anchor = rest.map((item, index) => (target.group ? item.group === target.group : item.id === targetId) ? index : -1).filter(index => index >= 0);
@@ -640,9 +640,9 @@ export class Sessions extends EventEmitter {
   // group already uses merges the two.
   async renameGroup(from, to) {
     const source = groupLabel(from), name = groupLabel(to);
-    if (!name) throw new Error('Name the group.');
+    if (!name) throw new Error('Nevezd el a csoportot.');
     const members = [...this.items.values()].filter(item => source && item.group === source);
-    if (!members.length) throw Object.assign(new Error('That group no longer exists.'), { status: 404 });
+    if (!members.length) throw Object.assign(new Error('Az a csoport már nem létezik.'), { status: 404 });
     if (name !== source) {
       for (const session of members) { session.group = name; this.changed(session); }
       for (const session of this.items.values()) if (session.projectGroup === source) { session.projectGroup = name; this.changed(session); }
@@ -655,7 +655,7 @@ export class Sessions extends EventEmitter {
   // reaches a group that no open tab shows any more.
   async deleteGroup(name) {
     const label = groupLabel(name);
-    if (!label) throw new Error('Name the group.');
+    if (!label) throw new Error('Nevezd el a csoportot.');
     const members = [...this.items.values()].filter(item => item.group === label || item.projectGroup === label);
     for (const session of members) { if (session.group === label) session.group = null; delete session.projectGroup; this.changed(session); }
     if (members.length) await this.persist();
@@ -707,18 +707,18 @@ export class Sessions extends EventEmitter {
   }
   async resume(id, nativeId) {
     nativeConversationId(nativeId);
-    if (this.closed) throw new Error('Mr. Mak is shutting down');
+    if (this.closed) throw new Error('A Mr. Mak leáll');
     const session = this.get(id);
     if (session.stopping) await session.stopping;
     if (session.process) return publicSession(session);
-    if (!session.open && this.active().length >= 80) throw new Error('Close a tab before opening another.');
+    if (!session.open && this.active().length >= 80) throw new Error('Zárj be egy lapot, mielőtt újat nyitnál.');
     await this.hydrate(session);
     if (!nativeId) await this.recoverNative(session);
     let resumeId = nativeId || session.nativeId;
     // A terminal closed before its first prompt may have no native conversation yet.
     if (session.agent === 'claude' && resumeId && !nativeId && !(await stat(await claudeTranscript(session.cwd, resumeId)).catch(() => null))) resumeId = null;
     if (session.agent !== 'shell' && !resumeId && session.hasConversation) {
-      throw new Error('The native conversation could not be located. Your last screen is retained; use New chat → Resume to connect its CLI ID.');
+      throw new Error('A natív beszélgetés nem található. Az utolsó képernyőd megmarad; az Új beszélgetés → Folytatás menüben csatlakoztasd a CLI-azonosítóját.');
     }
     if (resumeId) session.nativeId = resumeId;
     // Capture the boundary before launching the resumed CLI. Even an immediate
@@ -742,7 +742,7 @@ export class Sessions extends EventEmitter {
     if (session.process && !session.stopping) {
       const proc = session.process;
       session.stopping = new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => { subscription.dispose(); reject(new Error('The terminal is still closing. Try reopening it in a moment.')); }, 8000);
+        const timeout = setTimeout(() => { subscription.dispose(); reject(new Error('A terminál még záródik. Próbáld meg újra megnyitni egy pillanat múlva.')); }, 8000);
         const subscription = proc.onExit(() => { clearTimeout(timeout); subscription.dispose(); resolve(); });
         try { this.requestStop(session); } catch (error) { clearTimeout(timeout); subscription.dispose(); reject(error); }
       }).finally(() => { session.stopping = null; });

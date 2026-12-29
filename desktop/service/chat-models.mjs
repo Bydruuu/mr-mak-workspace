@@ -83,28 +83,28 @@ async function runCommand(sessions, id, text, timeout) {
   return { status: 'unconfirmed' };
 }
 
-const reason = (result, what) => result.status === 'failed' ? `Claude Code did not change the ${what}${result.line ? `: ${result.line}` : '.'}`
-  : result.status === 'unconfirmed' ? `Claude Code did not confirm the ${what} change, so the previous ${what} is kept.`
-    : 'Claude Code is asking about this switch in the chat.';
+const reason = (result, what) => result.status === 'failed' ? `A Claude Code nem változtatta meg a ${what === 'model' ? 'modellt' : 'gondolkodási erősséget'}${result.line ? `: ${result.line}` : '.'}`
+  : result.status === 'unconfirmed' ? `A Claude Code nem erősítette meg a ${what === 'model' ? 'modell' : 'gondolkodási erősség'} módosítását, ezért az előző marad.`
+    : 'A Claude Code erről a váltásról kérdez a beszélgetésben.';
 
 // Apply a model and/or effort to a running Claude chat without opening a picker. Only
 // what Claude Code confirmed is kept on the chat and remembered for the folder; the
 // /effort waits for a confirmed /model. `applied` is true only when every part was.
 export async function applyChoice(sessions, stateDir, id, { model, effort } = {}, { timeout = 8000 } = {}) {
   const session = sessions.get(id);
-  if (session.agent !== 'claude') throw new Error('This agent changes its model in its own terminal picker.');
-  if (!session.process) throw new Error('This terminal is stopped. Resume it before changing the model.');
-  if (model !== undefined && !validModel(model)) throw new Error('Choose one of the listed models.');
-  if (effort !== undefined && !EFFORTS.includes(effort)) throw new Error('Choose one of the listed effort levels.');
-  if (model === undefined && effort === undefined) throw new Error('Choose a model or an effort level.');
+  if (session.agent !== 'claude') throw new Error('Ez az agent a saját terminálválasztójában változtatja a modelljét.');
+  if (!session.process) throw new Error('Ez a terminál le van állítva. Folytasd, mielőtt modellt változtatsz.');
+  if (model !== undefined && !validModel(model)) throw new Error('Válassz egyet a listázott modellek közül.');
+  if (effort !== undefined && !EFFORTS.includes(effort)) throw new Error('Válassz egyet a listázott gondolkodási erősségek közül.');
+  if (model === undefined && effort === undefined) throw new Error('Válassz modellt vagy gondolkodási erősséget.');
   const conflict = message => Object.assign(new Error(message), { status: 409 });
-  if (switching.has(id)) throw conflict('A model change is already being applied to this chat.');
+  if (switching.has(id)) throw conflict('Egy modellváltás már folyamatban van ebben a beszélgetésben.');
   // Claimed before the checks below wait, so a second request cannot run beside this one.
   switching.add(id);
   const status = {}, confirmed = {};
   let note = null;
   try {
-    if (await readPrompt(sessions, id)) throw conflict('Answer the question open in this chat first.');
+    if (await readPrompt(sessions, id)) throw conflict('Előbb válaszolj az ebben a beszélgetésben nyitott kérdésre.');
     if (model !== undefined) {
       const result = await runCommand(sessions, id, `/model ${model}`, timeout);
       status.model = result.status;

@@ -10,6 +10,6 @@ export const modKey = (event: { ctrlKey: boolean, metaKey: boolean }) => isMac ?
 export const modLabel = isMac ? '⌘' : 'Ctrl+'
 export const shortcutLabel = (keys: string) => isMac ? `⌘${keys.replace(/Shift\+/g, '⇧')}` : `Ctrl+${keys}`
 
-export const fileManager = isMac ? 'Finder' : isWindows ? 'Explorer' : 'the file manager'
-export const trashName = isWindows ? 'Recycle Bin' : 'Trash'
+export const fileManager = isMac ? 'Finder' : isWindows ? 'Explorer' : 'fájlkezelő'
+export const trashName = isWindows ? 'Lomtár' : 'Kuka'
 export const shellName = isWindows ? 'PowerShell' : 'Shell'

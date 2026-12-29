@@ -50,7 +50,7 @@ export class MobileGateway {
     this.server.on('upgrade', (request, socket, head) => {
       try {
         this.checkRequest(request, true);
-        if (new URL(request.url, this.origin).pathname !== '/mobile/events') fail('Not found', 404);
+        if (new URL(request.url, this.origin).pathname !== '/mobile/events') fail('Nem található', 404);
         const device = this.device(request);
         this.wss.handleUpgrade(request, socket, head, ws => this.connect(ws, device));
       } catch { socket.destroy(); }
@@ -107,7 +107,7 @@ export class MobileGateway {
     return this.status();
   }
   async newPairing() {
-    if (!this.active) fail('Enable mobile access first.');
+    if (!this.active) fail('Előbb engedélyezd a mobilhozzáférést.');
     const token = secret(), code = String(randomInt(10000000, 100000000)), expires = Date.now() + PAIR_TTL;
     this.pairing = { hash: digest(token), codeHash: digest(code), expires };
     const url = `${this.origin}/mobile/#pair=${token}`;
@@ -127,24 +127,24 @@ export class MobileGateway {
       if (this.rates.size >= 1024) this.rates.delete(this.rates.keys().next().value);
       this.rates.set(key, { at: now, count: 0 });
     }
-    if (++this.rates.get(key).count > 60) fail('Too many pairing attempts. Wait a minute and try again.', 429);
+    if (++this.rates.get(key).count > 60) fail('Túl sok párosítási kísérlet. Várj egy percet, és próbáld újra.', 429);
   }
   claim(data, source = 'local') {
     this.rateLimit(source);
     if (typeof data.token !== 'string' || data.token.length > 100 || !this.pairing || this.pairing.expires < Date.now() || !(equalSecret(this.pairing.hash, digest(data.token)) || equalSecret(this.pairing.codeHash, digest(data.token)))) {
       if (this.pairing && (this.pairing.failures = (this.pairing.failures || 0) + 1) >= 10) { this.pairing = null; this.notify(); }
-      fail('This QR code has expired or was already used. Create a new one in Chats.', 403);
+      fail('Ez a QR-kód lejárt, vagy már felhasználták. Hozz létre újat a Beszélgetésekben.', 403);
     }
-    if (this.state.devices.filter(item => this.validDevice(item)).length >= 8) fail('Disconnect an old device before adding another.');
+    if (this.state.devices.filter(item => this.validDevice(item)).length >= 8) fail('Válassz le egy régi eszközt, mielőtt újat adnál hozzá.');
     this.pairing = null;
     const id = randomUUID(), claim = secret(), code = String(randomInt(100000, 1000000));
-    const name = String(data.name || 'My phone').replace(/[\x00-\x1f\x7f<>]/g, '').trim().slice(0, 60) || 'My phone';
+    const name = String(data.name || 'Telefonom').replace(/[\x00-\x1f\x7f<>]/g, '').trim().slice(0, 60) || 'Telefonom';
     this.pending.set(id, { id, name, code, claimHash: digest(claim), expires: Date.now() + PAIR_TTL });
     this.notify(); return { id, claim, code };
   }
   async approve(id) {
     const item = this.pending.get(id);
-    if (!item || item.expires < Date.now()) fail('This connection request has expired.');
+    if (!item || item.expires < Date.now()) fail('Ez a kapcsolódási kérés lejárt.');
     if (!item.approved) {
       const credential = secret();
       this.state.devices.push({ id, name: item.name, hash: digest(credential), createdAt: new Date().toISOString(), lastSeen: null, expires: Date.now() + DEVICE_TTL });
@@ -172,16 +172,16 @@ export class MobileGateway {
   }
   device(request) {
     const credential = String(request.headers.cookie || '').split(';').map(item => item.trim()).find(item => item.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
-    if (!credential || credential.length > 100) fail('Connect this phone from the QR code in Mr. Mak Chats.', 401);
+    if (!credential || credential.length > 100) fail('Csatlakoztasd ezt a telefont a Mr. Mak Beszélgetések QR-kódjával.', 401);
     const hash = digest(credential), device = this.state.devices.find(item => this.validDevice(item) && equalSecret(item.hash, hash));
-    if (!device) fail('This phone is disconnected. Scan a new QR code in Chats.', 401);
+    if (!device) fail('Ez a telefon le van választva. Olvass be új QR-kódot a Beszélgetésekben.', 401);
     this.touch(device);
     return device;
   }
   checkRequest(request, mutation = false) {
-    if (!this.active) fail('Mobile access is off. Enable it in Mr. Mak Chats.', 503);
-    if (request.headers.host !== new URL(this.origin).host) fail('Unexpected host', 403);
-    if ((mutation || request.headers.origin) && request.headers.origin !== this.origin) fail('Unexpected origin', 403);
+    if (!this.active) fail('A mobilhozzáférés ki van kapcsolva. Engedélyezd a Mr. Mak Beszélgetésekben.', 503);
+    if (request.headers.host !== new URL(this.origin).host) fail('Váratlan host', 403);
+    if ((mutation || request.headers.origin) && request.headers.origin !== this.origin) fail('Váratlan eredet', 403);
     // QR scanners can open the public app shell as a cross-site navigation.
     // This exception never applies to API calls, embedded pages or WebSockets.
     const pathname = new URL(request.url, this.origin).pathname;
@@ -189,11 +189,11 @@ export class MobileGateway {
       && (pathname === '/mobile/' || pathname === '/mobile')
       && request.headers['sec-fetch-mode'] === 'navigate'
       && ['document', 'empty'].includes(request.headers['sec-fetch-dest']);
-    if (request.headers['sec-fetch-site'] === 'cross-site' && !shellNavigation) fail('Cross-site requests are not allowed', 403);
+    if (request.headers['sec-fetch-site'] === 'cross-site' && !shellNavigation) fail('A keresztoldali kérések nem engedélyezettek', 403);
   }
   session(id) {
     const session = this.sessions.get(id);
-    if (session.agent === 'shell') fail('Mobile access supports agent chats.', 403);
+    if (session.agent === 'shell') fail('A mobilhozzáférés agent beszélgetéseket támogat.', 403);
     return session;
   }
   list() { return this.sessions.list().filter(item => item.agent !== 'shell'); }
@@ -219,33 +219,33 @@ export class MobileGateway {
           if (ws.sessionId === event.id) send(ws, { type: 'snapshot', ...snapshot });
         } else if (event.type === 'seen' && ws.sessionId === event.id) this.sessions.seen(event.id, event.completionVersion);
         else if (event.type === 'viewing') {
-          if (event.id !== null && !uuid(event.id)) fail('This mobile action is not available.');
+          if (event.id !== null && !uuid(event.id)) fail('Ez a mobilművelet nem érhető el.');
           if (event.id !== null) this.session(event.id);
           ws.viewing = event.id;
         } else if (event.type === 'ping') send(ws, { type: 'pong' });
-        else fail('This mobile action is not available.');
+        else fail('Ez a mobilművelet nem érhető el.');
       } catch (error) { send(ws, { type: 'error', error: publicError(error) }); }
     });
     ws.on('close', () => { this.clients.delete(ws); this.notify(); }); ws.on('error', () => {});
   }
   async submit(device, id, data) {
-    if (!uuid(data.requestId)) fail('A message ID is required.');
+    if (!uuid(data.requestId)) fail('Üzenetazonosító szükséges.');
     const text = typeof data.text === 'string' ? data.text : '';
-    if (text.length > 60000 || !Array.isArray(data.images || []) || (data.images || []).length > 12) fail('Message is too large.');
+    if (text.length > 60000 || !Array.isArray(data.images || []) || (data.images || []).length > 12) fail('Az üzenet túl nagy.');
     const images = data.images || [];
     const key = `${device.id}:${data.requestId}`, hash = digest(JSON.stringify({ id, text, images }));
     const existing = this.state.receipts.find(item => item.key === key);
-    if (existing && existing.hash !== hash) fail('This message ID already belongs to different text.', 409);
+    if (existing && existing.hash !== hash) fail('Ez az üzenetazonosító már más szöveghez tartozik.', 409);
     if (this.inflight.has(key)) return this.inflight.get(key);
     if (existing) return existing;
     const session = this.session(id);
-    if (!session.process) fail('Resume this chat before sending a message.');
+    if (!session.process) fail('Folytasd ezt a beszélgetést üzenetküldés előtt.');
     const paths = images.map(image => {
       const item = this.uploads.get(image);
-      if (!item || item.deviceId !== device.id || item.expires < Date.now()) fail('An attachment expired. Attach the image again.');
+      if (!item || item.deviceId !== device.id || item.expires < Date.now()) fail('Egy csatolmány lejárt. Csatold újra a képet.');
       return item.path;
     });
-    if (!text.trim() && !paths.length) fail('Write a message or attach an image.');
+    if (!text.trim() && !paths.length) fail('Írj üzenetet, vagy csatolj képet.');
     const receipt = { key, hash, requestId: data.requestId, sessionId: id, status: 'sending', at: new Date().toISOString() };
     const operation = (async () => {
       this.state.receipts.push(receipt);
@@ -259,16 +259,16 @@ export class MobileGateway {
       const previous = this.queues.get(id) || Promise.resolve();
       const delivery = previous.catch(() => {}).then(async () => {
         const current = this.session(id), process = current.process;
-        if (!process) { receipt.status = 'failed'; receipt.error = 'The chat stopped before delivery.'; return; }
-        if (!this.active || !this.state.devices.some(item => item.id === device.id && this.validDevice(item))) { receipt.status = 'failed'; receipt.error = 'This phone was disconnected before delivery.'; return; }
+        if (!process) { receipt.status = 'failed'; receipt.error = 'A beszélgetés leállt kézbesítés előtt.'; return; }
+        if (!this.active || !this.state.devices.some(item => item.id === device.id && this.validDevice(item))) { receipt.status = 'failed'; receipt.error = 'Ez a telefon le lett választva kézbesítés előtt.'; return; }
         const clean = `${text}${paths.length ? '\n' + attachmentText(paths, current.agent) : ''}`.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '').replaceAll('\r', '');
         try {
           // A whole prompt is pasted in one write; desktop selection/geometry is untouched.
           this.sessions.input(id, `\x1b[200~${clean}\x1b[201~`);
           await sleep(500);
-          if (current.process !== process) throw new Error('The terminal changed during delivery.');
+          if (current.process !== process) throw new Error('A terminál megváltozott kézbesítés közben.');
           this.sessions.input(id, '\r'); receipt.status = 'delivered';
-        } catch { receipt.status = 'uncertain'; receipt.error = 'Check the terminal before sending again. Delivery could not be confirmed.'; }
+        } catch { receipt.status = 'uncertain'; receipt.error = 'Újraküldés előtt ellenőrizd a terminált. A kézbesítés nem erősíthető meg.'; }
       });
       this.queues.set(id, delivery);
       try { await delivery; await this.save(); return receipt; }
@@ -286,7 +286,7 @@ export class MobileGateway {
       const url = new URL(request.url, this.origin), route = url.pathname, method = request.method;
       if (route.startsWith('/mobile/api/')) {
         const binary = route === '/mobile/api/images' || route === '/mobile/api/transcribe';
-        if (mutation && !binary && !String(request.headers['content-type'] || '').startsWith('application/json')) fail('JSON is required', 415);
+        if (mutation && !binary && !String(request.headers['content-type'] || '').startsWith('application/json')) fail('JSON szükséges', 415);
         const data = mutation && !binary ? await body(request, 256 * 1024) : {};
         if (method === 'POST' && route === '/mobile/api/pair') return json(response, 200, this.claim(data, this.source(request)));
         if (method === 'POST' && route === '/mobile/api/pair/finish') {
@@ -294,7 +294,7 @@ export class MobileGateway {
           const pending = this.pending.get(data.id);
           if (!pending || pending.expires < Date.now() || typeof data.claim !== 'string' || data.claim.length > 100 || !equalSecret(pending.claimHash, digest(data.claim))) {
             if (pending && (pending.failures = (pending.failures || 0) + 1) >= 10) { this.pending.delete(data.id); this.notify(); }
-            fail('Connection request expired. Scan a new QR code.', 403);
+            fail('A kapcsolódási kérés lejárt. Olvass be új QR-kódot.', 403);
           }
           if (!pending.approved) return json(response, 202, { status: 'waiting' });
           response.setHeader('Set-Cookie', this.cookie(pending.credential));
@@ -316,19 +316,19 @@ export class MobileGateway {
         if (method === 'GET' && route === '/mobile/api/bootstrap') return json(response, 200, { sessions: this.list(), agents: inventory().filter(item => item.id !== 'shell'), device: { id: device.id, name: device.name }, defaultAgent: this.settings().defaultAgent, defaultBypass: this.settings().defaultBypass, dictation: await this.dictation.status(), mutedChats: this.push.muted() });
         if (method === 'POST' && route === '/mobile/api/disconnect') { await this.revoke(device.id); response.setHeader('Set-Cookie', this.cookie('', true)); return json(response, 200, { disconnected: true }); }
         if (method === 'POST' && route === '/mobile/api/images') {
-          if (this.uploads.size >= 150) fail('Too many pending images. Try again later.', 429);
+          if (this.uploads.size >= 150) fail('Túl sok függő kép. Próbáld újra később.', 429);
           const chunks = []; let size = 0;
-          for await (const chunk of request) { size += chunk.length; if (size > MAX_IMAGE_BYTES) fail('Choose an image smaller than 25 MB.', 413); chunks.push(chunk); }
+          for await (const chunk of request) { size += chunk.length; if (size > MAX_IMAGE_BYTES) fail('Válassz 25 MB-nál kisebb képet.', 413); chunks.push(chunk); }
           const image = await this.attachments.save(Buffer.concat(chunks), decodeURIComponent(request.headers['x-file-name'] || 'Phone image'));
           const id = randomUUID(); this.uploads.set(id, { ...image, deviceId: device.id, expires: Date.now() + 24 * 60 * 60 * 1000 });
           return json(response, 201, { id, name: image.name });
         }
         if (method === 'GET' && route === '/mobile/api/projects') return json(response, 200, await this.projects());
         if (method === 'POST' && route === '/mobile/api/sessions') {
-          if (!inventory().some(item => item.id !== 'shell' && item.id === data.agent && item.available)) fail('Choose an installed agent.');
+          if (!inventory().some(item => item.id !== 'shell' && item.id === data.agent && item.available)) fail('Válassz telepített agentet.');
           // A phone can only choose a folder already used on this computer, never type a path.
           const project = data.cwd === undefined ? null : (await this.projects()).find(item => typeof data.cwd === 'string' && projectKey(item.path) === projectKey(data.cwd));
-          if (data.cwd !== undefined && !project) fail('Choose a project from the list.');
+          if (data.cwd !== undefined && !project) fail('Válassz projektet a listából.');
           return json(response, 201, await this.sessions.create({ agent: data.agent, name: data.name, cwd: project?.path || this.repo, bypass: this.settings().defaultBypass === true, effort: this.settings().defaultEffort }));
         }
         const match = /^\/mobile\/api\/sessions\/([a-f0-9-]{36})\/(messages|send|resume|close|key|prompt|read-aloud|mute)$/.exec(route);
@@ -343,7 +343,7 @@ export class MobileGateway {
             response.once('close', abort);
             try {
               const audio = await this.readAloud.synthesize(device.id, data, controller.signal);
-              if (!this.active || !this.state.devices.some(item => item.id === device.id && this.validDevice(item))) fail('Phone disconnected', 401);
+              if (!this.active || !this.state.devices.some(item => item.id === device.id && this.validDevice(item))) fail('A telefon le lett választva', 401);
               complete = true; response.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': audio.length, 'Cache-Control': 'no-store' }); response.end(audio); return;
             } finally { response.off('close', abort); }
           }
@@ -353,13 +353,13 @@ export class MobileGateway {
           if (method === 'POST' && match[2] === 'close') return json(response, 200, await this.closeChat(session.id));
           if (method === 'POST' && match[2] === 'key') {
             const keys = { enter: '\r', escape: '\x1b', up: '\x1b[A', down: '\x1b[B', left: '\x1b[D', right: '\x1b[C', tab: '\t', interrupt: '\x03' };
-            if (!Object.hasOwn(keys, data.key)) fail('Unknown terminal key.');
+            if (!Object.hasOwn(keys, data.key)) fail('Ismeretlen terminálbillentyű.');
             this.sessions.input(session.id, keys[data.key]); return json(response, 200, { delivered: true });
           }
         }
-        fail('Mobile action not found', 404);
+        fail('Mobilművelet nem található', 404);
       }
-      if (!['GET', 'HEAD'].includes(method)) fail('Not allowed', 405);
+      if (!['GET', 'HEAD'].includes(method)) fail('Nem engedélyezett', 405);
       if (route === '/mobile/manifest.webmanifest') {
         response.writeHead(200, { 'Content-Type': 'application/manifest+json' });
         response.end(JSON.stringify({ id: '/mobile/', name: 'Mr. Mak Mobile', short_name: 'Mr. Mak', start_url: '/mobile/', scope: '/mobile/', display: 'standalone', background_color: '#0d0e12', theme_color: '#0d0e12', icons: [{ src: '/assets/mak-mobile-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/assets/mak-mobile-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }] })); return;
@@ -369,9 +369,9 @@ export class MobileGateway {
         response.end(await readFile(new URL('./mobile-sw.js', import.meta.url), 'utf8')); return;
       }
       const relative = route === '/mobile/' || route === '/mobile' ? 'index.html' : route.startsWith('/assets/') ? decodeURIComponent(route.slice(1)) : null;
-      if (!relative) fail('Not found', 404);
+      if (!relative) fail('Nem található', 404);
       const { file, info } = await realFile(this.uiDir, relative);
-      if (!info.isFile()) fail('Not found', 404);
+      if (!info.isFile()) fail('Nem található', 404);
       await serveFile(request, response, file, info, {
         'Cache-Control': route.startsWith('/assets/') ? 'private, max-age=3600' : 'no-store', 'X-Frame-Options': 'DENY',
         'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ${this.origin.replace(/^http/, 'ws')}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,

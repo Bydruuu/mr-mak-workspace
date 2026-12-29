@@ -42,7 +42,7 @@ export class McpInventory {
         if (!text.trim()) return {};
         return file.endsWith('.toml') ? toml(text) : JSON.parse(text);
       } catch (error) {
-        if (error.code !== 'ENOENT') problems.push({ path: file, message: 'Configuration could not be read. Check its format and file permissions.' });
+        if (error.code !== 'ENOENT') problems.push({ path: file, message: 'A konfiguráció nem olvasható. Ellenőrizd a formátumát és a fájljogosultságokat.' });
         return {};
       }
     };
@@ -169,7 +169,7 @@ export class McpInventory {
         && ![...(claudeSettings.enabledMcpjsonServers || []), ...(localProject.enabledMcpjsonServers || [])].includes(winner.name);
       const cwd = expanded.cwd ? path.resolve(winner.pluginRoot || this.repo, expanded.cwd) : winner.pluginRoot || this.repo;
       const executable = expanded.command ? commandPath(/^[.][\\/]/.test(expanded.command) ? path.resolve(cwd, expanded.command) : expanded.command, this.env) : null;
-      let endpoint = ''; if (expanded.url) { try { endpoint = new URL(expanded.url).origin; } catch { endpoint = 'Invalid address'; } }
+      let endpoint = ''; if (expanded.url) { try { endpoint = new URL(expanded.url).origin; } catch { endpoint = 'Érvénytelen cím'; } }
       const transport = config.type === 'sse' ? 'sse' : config.url ? 'http' : 'stdio';
       const readiness = disabled ? 'disabled' : hostManaged ? 'managed' : missing.size ? 'missing-env' : transport === 'stdio' && !executable ? 'missing-command' : approvalNeeded ? 'approval' : 'configured';
       const fingerprint = digest([config, [...missing], headers, expanded.env, expanded.url, cwd, executable, disabled, hostManaged, approvalNeeded]);
@@ -192,14 +192,14 @@ export class McpInventory {
   }
   async list() { return (await this.scan()).public; }
   async check(id) {
-    if (this.closed) throw new Error('Mr. Mak is closing.');
+    if (this.closed) throw new Error('A Mr. Mak bezárul.');
     if (this.pending.has(id)) return this.pending.get(id).promise;
-    if (this.pending.size >= 2) throw new Error('Two connection checks are running. Wait for one to finish.');
+    if (this.pending.size >= 2) throw new Error('Két kapcsolódás-ellenőrzés fut. Várd meg, amíg az egyik befejeződik.');
     const entry = (await this.scan()).raw.get(id);
-    if (!entry) throw new Error('MCP configuration was not found. Refresh the list.');
-    if (!entry.data.canCheck) throw new Error('This connection is disabled, managed by its host, or needs configuration.');
+    if (!entry) throw new Error('Az MCP-konfiguráció nem található. Frissítsd a listát.');
+    if (!entry.data.canCheck) throw new Error('Ez a kapcsolat le van tiltva, a gazdája kezeli, vagy konfigurálást igényel.');
     if (this.pending.has(id)) return this.pending.get(id).promise;
-    if (this.pending.size >= 2) throw new Error('Two connection checks are running. Wait for one to finish.');
+    if (this.pending.size >= 2) throw new Error('Két kapcsolódás-ellenőrzés fut. Várd meg, amíg az egyik befejeződik.');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     const promise = this.probe(entry, controller.signal).then(result => {

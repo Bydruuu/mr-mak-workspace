@@ -24,15 +24,15 @@ export default function TerminalPane({ id, agent, fontSize, appearance, optionMe
   async function pasteImages(files: File[]) {
     if (!files.length || uploading.current) return
     clearTimeout(statusTimer.current)
-    uploading.current = true; setDragging(false); onAttachmentStatus(id, 'Saving image to inbox…')
+    uploading.current = true; setDragging(false); onAttachmentStatus(id, 'Kép mentése az inboxba…')
     try {
-      if (files.length > 12) throw new Error('Attach up to 12 images at a time.')
+      if (files.length > 12) throw new Error('Egyszerre legfeljebb 12 kép csatolható.')
       const paths: string[] = []
       for (const file of files) paths.push((await uploadImage(file)).path)
       await api(`/sessions/${id}/attach`, { paths })
-      onAttachmentStatus(id, `${paths.length === 1 ? 'Image' : `${paths.length} images`} saved in inbox · path inserted`)
+      onAttachmentStatus(id, `${paths.length === 1 ? 'Kép' : `${paths.length} kép`} mentve az inboxba · útvonal beillesztve`)
       terminalRef.current?.focus()
-    } catch (error) { onAttachmentStatus(id, 'Image was not attached'); reportError(error) }
+    } catch (error) { onAttachmentStatus(id, 'A kép nem lett csatolva'); reportError(error) }
     finally { uploading.current = false; clearTimeout(statusTimer.current); statusTimer.current = window.setTimeout(() => onAttachmentStatus(id, ''), 1600) }
   }
   async function attachPaths(paths: string[]) {
@@ -41,9 +41,9 @@ export default function TerminalPane({ id, agent, fontSize, appearance, optionMe
     uploading.current = true; setDragging(false)
     try {
       await api(`/sessions/${id}/attach`, { paths })
-      onAttachmentStatus(id, `${paths.length === 1 ? 'Path' : `${paths.length} paths`} inserted`)
+      onAttachmentStatus(id, `${paths.length === 1 ? 'Útvonal' : `${paths.length} útvonal`} beillesztve`)
       terminalRef.current?.focus()
-    } catch (error) { onAttachmentStatus(id, 'Paths were not inserted'); reportError(error) }
+    } catch (error) { onAttachmentStatus(id, 'Az útvonalak nem lettek beillesztve'); reportError(error) }
     finally { uploading.current = false; clearTimeout(statusTimer.current); statusTimer.current = window.setTimeout(() => onAttachmentStatus(id, ''), 1600) }
   }
   const pasteImagesRef = useRef(pasteImages), attachPathsRef = useRef(attachPaths)
@@ -240,8 +240,8 @@ export default function TerminalPane({ id, agent, fontSize, appearance, optionMe
     window.addEventListener('mrmak-dictation-inserted', focus)
     return () => window.removeEventListener('mrmak-dictation-inserted', focus)
   }, [id])
-  return <div ref={area} className={`terminal-area ${appearance === 'focus' ? 'terminal-focus' : ''}`} onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'none' }} onDrop={event => { event.preventDefault(); event.stopPropagation(); setDragging(false); reportError(`Drop original files or folders from ${fileManager} into Mr. Mak Desktop. Paste clipboard images with ${modLabel}V.`) }}>
-    <div ref={host} className="terminal-host" aria-label="Interactive agent terminal" />
-    {dragging && <div className="terminal-drop"><Icon name="attach" size={30} /><strong>Drop to insert paths</strong><span>Files, folders and images</span></div>}
+  return <div ref={area} className={`terminal-area ${appearance === 'focus' ? 'terminal-focus' : ''}`} onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'none' }} onDrop={event => { event.preventDefault(); event.stopPropagation(); setDragging(false); reportError(`Eredeti fájlokat vagy mappákat húzz be ide a(z) ${fileManager} felületéről. Vágólapképeket a ${modLabel}V billentyűvel illessz be.`) }}>
+    <div ref={host} className="terminal-host" aria-label="Interaktív ágensterminál" />
+    {dragging && <div className="terminal-drop"><Icon name="attach" size={30} /><strong>Engedd el az útvonalak beillesztéséhez</strong><span>Fájlok, mappák és képek</span></div>}
   </div>
 }
